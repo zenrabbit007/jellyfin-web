@@ -200,7 +200,8 @@ function getLibraryPlaybackQuery(card) {
     }
 }
 
-function getCardPlaybackQuery(card, item) {
+function getCardPlaybackContext(card, item) {
+    const container = card.closest('[data-playback-query]');
     const query = getLibraryPlaybackQuery(card);
     if (!query || item.MediaType !== 'Video') {
         return null;
@@ -212,8 +213,13 @@ function getCardPlaybackQuery(card, item) {
     }
 
     return {
-        ...query,
-        includeItemTypes: [item.Type]
+        query: {
+            ...query,
+            includeItemTypes: [item.Type]
+        },
+        libraryId: container?.getAttribute('data-playback-library-id') ?? undefined,
+        viewType: container?.getAttribute('data-playback-view-type') ?? undefined,
+        settingsKey: container?.getAttribute('data-playback-settings-key') ?? undefined
     };
 }
 
@@ -305,11 +311,9 @@ function executeAction(card, target, action) {
                         SortOrder: sortValues.sortOrder
                     }
                 };
-                const libraryPlaybackQuery = getCardPlaybackQuery(card, item);
-                if (libraryPlaybackQuery) {
-                    playbackOptions.libraryPlayback = {
-                        query: libraryPlaybackQuery
-                    };
+                const libraryPlayback = getCardPlaybackContext(card, item);
+                if (libraryPlayback) {
+                    playbackOptions.libraryPlayback = libraryPlayback;
                 }
 
                 playbackManager.play(playbackOptions);

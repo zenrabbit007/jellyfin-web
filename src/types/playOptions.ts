@@ -1,5 +1,16 @@
 import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base-item-dto';
 
+export interface LibraryPlaybackOptions {
+    /** The query used to build the play queue from the current library view */
+    query: Record<string, unknown>
+    /** The library the queue was built from */
+    libraryId?: string
+    /** The library tab's view type */
+    viewType?: string
+    /** The localStorage settings key of the library view */
+    settingsKey?: string
+}
+
 export interface PlayOptions {
     /** The aspect ratio of the player */
     aspectRatio?: string
@@ -12,9 +23,7 @@ export interface PlayOptions {
     /** Whether this is the first item in the play queue */
     isFirstItem?: boolean
     /** Build a play queue from the current library view before starting playback */
-    libraryPlayback?: {
-        query: Record<string, unknown>
-    }
+    libraryPlayback?: LibraryPlaybackOptions
     /** The list of items in the play queue */
     items?: BaseItemDto[] | null
     /** The media source ID to play for the current item */
