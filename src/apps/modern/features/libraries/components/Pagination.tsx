@@ -2,10 +2,8 @@ import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import ButtonGroup from '@mui/material/ButtonGroup';
-import Typography from '@mui/material/Typography';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import Chip from '@mui/material/Chip';
+import IconButton from '@mui/material/IconButton';
 
 import globalize from 'lib/globalize';
 import type { LibraryViewSettings } from 'types/library';
@@ -25,7 +23,6 @@ const Pagination: FC<PaginationProps> = ({
     total,
     disabled
 }) => {
-    const isSmallScreen = useMediaQuery(t => t.breakpoints.up('sm'));
     const effectivePageSize = Math.max(1, pageSize);
     const totalPages = Math.max(1, Math.ceil(total / effectivePageSize));
     const currentPage = Math.min(
@@ -109,94 +106,95 @@ const Pagination: FC<PaginationProps> = ({
     );
 
     return (
-        <ButtonGroup
-            color='inherit'
-            variant='text'
-            size={isSmallScreen ? undefined : 'small'}
-        >
-            <Button
+        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
+            <IconButton
+                size='small'
+                color='inherit'
                 title={globalize.translate('Previous')}
+                aria-label={globalize.translate('Previous')}
                 disabled={disabled || index == 0}
                 onClick={onPreviousPageClick}
             >
                 <NavigateBeforeIcon />
-            </Button>
+            </IconButton>
 
-            <Box
+            <Chip
+                label={
+                    <Box
+                        component='label'
+                        htmlFor='library-page-number'
+                        sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                    >
+                        <Box component='span' sx={{ color: 'text.secondary' }}>
+                            {globalize.translate('LabelPage')}
+                        </Box>
+                        <Box
+                            component='input'
+                            id='library-page-number'
+                            type='text'
+                            inputMode='numeric'
+                            pattern='[0-9]*'
+                            value={pageInput}
+                            disabled={disabled}
+                            aria-label={globalize.translate('GoToPage')}
+                            title={globalize.translate('GoToPage')}
+                            onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                                setPageInput(event.target.value.replace(/\D/g, ''));
+                            }}
+                            onKeyDown={onPageInputKeyDown}
+                            onBlur={commitPageInput}
+                            onFocus={(event: React.FocusEvent<HTMLInputElement>) => event.currentTarget.select()}
+                            sx={{
+                                width: pageInputWidth,
+                                p: 0,
+                                py: 0.25,
+                                border: 0,
+                                borderBottom: '1px solid transparent',
+                                borderRadius: 0,
+                                bgcolor: 'transparent',
+                                color: 'inherit',
+                                font: 'inherit',
+                                fontWeight: 700,
+                                lineHeight: 1.2,
+                                textAlign: 'center',
+                                outline: 'none',
+                                '&:hover': {
+                                    borderBottomColor: 'text.secondary'
+                                },
+                                '&:focus': {
+                                    borderBottomColor: 'primary.main'
+                                },
+                                '&:disabled': {
+                                    opacity: 0.5
+                                }
+                            }}
+                        />
+                        <Box component='span' sx={{ color: 'text.secondary' }}>
+                            / {totalPages}
+                        </Box>
+                    </Box>
+                }
                 sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 0.5,
-                    px: 1,
-                    borderLeft: '1px solid',
-                    borderRight: '1px solid',
-                    borderColor: 'divider',
-                    color: 'inherit'
+                    height: 32,
+                    '& .MuiChip-label': {
+                        display: 'flex',
+                        alignItems: 'center',
+                        px: 1.5
+                    }
                 }}
-            >
-                <Typography
-                    component='label'
-                    htmlFor='library-page-number'
-                    variant='body2'
-                    sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}
-                >
-                    {globalize.translate('LabelPage')}
-                </Typography>
-                <Box
-                    component='input'
-                    id='library-page-number'
-                    type='text'
-                    inputMode='numeric'
-                    pattern='[0-9]*'
-                    value={pageInput}
-                    disabled={disabled}
-                    aria-label={globalize.translate('GoToPage')}
-                    title={globalize.translate('GoToPage')}
-                    onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-                        setPageInput(event.target.value.replace(/\D/g, ''));
-                    }}
-                    onKeyDown={onPageInputKeyDown}
-                    onBlur={commitPageInput}
-                    onFocus={(event: React.FocusEvent<HTMLInputElement>) => event.currentTarget.select()}
-                    sx={{
-                        width: pageInputWidth,
-                        px: 0.5,
-                        py: 0.25,
-                        border: '1px solid',
-                        borderColor: 'divider',
-                        borderRadius: 1,
-                        bgcolor: 'action.hover',
-                        color: 'inherit',
-                        font: 'inherit',
-                        fontSize: '0.875rem',
-                        lineHeight: 1.4,
-                        textAlign: 'center',
-                        outline: 'none',
-                        '&:focus-visible': {
-                            borderColor: 'primary.main'
-                        },
-                        '&:disabled': {
-                            opacity: 0.5
-                        }
-                    }}
-                />
-                <Typography
-                    component='span'
-                    variant='body2'
-                    sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}
-                >
-                    / {totalPages}
-                </Typography>
-            </Box>
+            />
 
-            <Button
+            <IconButton
+                size='small'
+                color='inherit'
                 title={globalize.translate('Next')}
+                aria-label={globalize.translate('Next')}
                 disabled={disabled || index + effectivePageSize >= total}
                 onClick={onNextPageClick}
             >
                 <NavigateNextIcon />
-            </Button>
-        </ButtonGroup>
+            </IconButton>
+        </Box>
     );
 };
 
