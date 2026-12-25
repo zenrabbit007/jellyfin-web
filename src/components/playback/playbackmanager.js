@@ -37,6 +37,7 @@ import { MediaError } from 'types/mediaError';
 import { getMediaError } from 'utils/mediaError';
 import { bindSkipSegment } from './skipsegment.ts';
 import * as bitrateTest from 'utils/bitrateTest';
+import { noteLibraryPlaybackItem, rememberLibraryPlayback } from 'utils/libraryPlayback';
 
 const UNLIMITED_ITEMS = -1;
 
@@ -1836,6 +1837,7 @@ export class PlaybackManager {
                     const startIndex = result.Items.findIndex(item => item.Id === firstItem.Id);
                     if (startIndex >= 0) {
                         options.startIndex = startIndex;
+                        rememberLibraryPlayback(options.libraryPlayback, result.Items, firstItem.Id);
                         return result.Items;
                     }
                     console.warn('[playbackmanager] Played item was not found in the library playback query', {
@@ -3435,6 +3437,7 @@ export class PlaybackManager {
             const fullscreen = playOptions.fullscreen;
 
             const state = self.getPlayerState(player, streamInfo.item, streamInfo.mediaSource);
+            noteLibraryPlaybackItem(state.NowPlayingItem?.Id);
 
             reportPlayback(self, state, player, true, state.NowPlayingItem.ServerId, 'reportPlaybackStart');
 
@@ -3466,6 +3469,7 @@ export class PlaybackManager {
             streamInfo.playbackStartTimeTicks = new Date().getTime() * 10000;
 
             const state = self.getPlayerState(player, item, mediaSource);
+            noteLibraryPlaybackItem(state.NowPlayingItem?.Id);
 
             reportPlayback(self, state, player, true, state.NowPlayingItem.ServerId, 'reportPlaybackStart');
 
@@ -3485,6 +3489,7 @@ export class PlaybackManager {
 
             stopPlaybackProgressTimer(player);
             const state = self.getPlayerState(player, playerStopInfo.item, playerStopInfo.mediaSource);
+            noteLibraryPlaybackItem(state.NowPlayingItem?.Id);
 
             const nextItem = playerStopInfo.nextItem;
             const nextMediaType = playerStopInfo.nextMediaType;
@@ -3591,6 +3596,7 @@ export class PlaybackManager {
 
             // User clicked stop or content ended
             const state = self.getPlayerState(player);
+            noteLibraryPlaybackItem(state.NowPlayingItem?.Id);
             const data = getPlayerData(player);
             const streamInfo = data.streamInfo;
 

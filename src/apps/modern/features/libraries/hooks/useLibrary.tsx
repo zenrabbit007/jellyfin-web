@@ -20,6 +20,7 @@ interface LibraryState {
     content?: LibraryTabContent;
     isLibraryPath: boolean;
     id?: string;
+    settingsKey?: string | null;
     itemsResult?: LibraryItemsResult;
     feed?: ItemsFeedController;
     isVirtualFeedEnabled?: boolean;
@@ -79,6 +80,7 @@ export const LibraryProvider: FC<PropsWithChildren<unknown>> = ({ children }) =>
         collectionType,
         isLibraryPath: isLibPath,
         id,
+        settingsKey,
         content,
         viewSettings: libraryViewSettings,
         setViewSettings,
@@ -89,6 +91,7 @@ export const LibraryProvider: FC<PropsWithChildren<unknown>> = ({ children }) =>
         collectionType,
         isLibPath,
         id,
+        settingsKey,
         content,
         libraryViewSettings,
         setViewSettings,

@@ -2,9 +2,10 @@ import { ImageType } from '@jellyfin/sdk/lib/generated-client/models/image-type'
 import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
 import Box from '@mui/material/Box';
 import classNames from 'classnames';
-import React, { type FC, SetStateAction, useCallback, useMemo } from 'react';
+import React, { type FC, SetStateAction, useCallback, useMemo, useRef } from 'react';
 
 import { useLibrary } from 'apps/modern/features/libraries/hooks/useLibrary';
+import { useLibraryPlaybackReturn } from 'apps/modern/features/libraries/hooks/useLibraryPlaybackReturn';
 import { getDefaultLibraryViewSettings } from 'apps/modern/features/libraries/utils/settings';
 import { getLibraryPlaybackQuery } from 'utils/items';
 import Cards from 'components/cardbuilder/Card/Cards';
@@ -28,6 +29,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 const ItemsView: FC = () => {
     const {
         id: parentId,
+        settingsKey,
         collectionType,
         content,
         itemsResult,
@@ -43,6 +45,17 @@ const ItemsView: FC = () => {
         () => setViewSettings ?? ((action: SetStateAction<LibraryViewSettings>) => { /* no-op */ }),
         [setViewSettings]
     );
+    const viewRef = useRef<HTMLDivElement>(null);
+    useLibraryPlaybackReturn({
+        libraryId: parentId,
+        viewType,
+        settingsKey,
+        itemsResult,
+        viewSettings,
+        setViewSettings: setLibraryViewSettings,
+        containerRef: viewRef,
+        isVirtualFeedEnabled
+    });
     const { isAlphabetPickerEnabled, noItemsMessage } = content ?? {};
     const playbackQuery = useMemo(
         () => getLibraryPlaybackQuery(
@@ -52,6 +65,19 @@ const ItemsView: FC = () => {
             libraryViewSettings
         ),
         [viewType, parentId, content?.itemType, libraryViewSettings]
+    );
+    const playbackContext = useMemo(
+        () => (
+            playbackQuery && parentId && settingsKey ?
+                {
+                    query: playbackQuery,
+                    libraryId: parentId,
+                    viewType,
+                    settingsKey
+                } :
+                undefined
+        ),
+        [playbackQuery, parentId, viewType, settingsKey]
     );
     // Check if the alphabet picker will fit in the current viewport
     const isAlphabetPickerSupported = useMediaQuery(t => [
@@ -276,7 +302,10 @@ const ItemsView: FC = () => {
     );
 
     return (
-        <Box className='padded-bottom-page'>
+        <Box
+            ref={viewRef}
+            className='padded-bottom-page'
+        >
             {isAlphabetPickerSupported && isAlphabetPickerEnabled && hasSortName && (
                 <AlphabetPicker
                     value={libraryViewSettings.Alphabet}
@@ -290,7 +319,7 @@ const ItemsView: FC = () => {
                 <ItemsContainer
                     className={itemsContainerClass}
                     parentId={parentId}
-                    playbackQuery={playbackQuery}
+                    playbackContext={playbackContext}
                     reloadItems={itemsResult?.refetch}
                     queryKey={allItemsQueryKey}
                 >

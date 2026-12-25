@@ -22,6 +22,7 @@ import loading from 'components/loading/loading';
 import focusManager from 'components/focusManager';
 import type { ParentId } from 'types/library';
 import type { PlaybackStopInfo } from 'types/playbackStopInfo';
+import type { LibraryPlaybackOptions } from 'types/playOptions';
 
 function disableEvent(e: MouseEvent) {
     e.preventDefault();
@@ -42,7 +43,7 @@ export interface ItemsContainerProps {
     isDragreOrderEnabled?: boolean;
     eventsToMonitor?: string[];
     parentId?: ParentId;
-    playbackQuery?: Record<string, unknown>;
+    playbackContext?: LibraryPlaybackOptions;
     reloadItems?: () => void;
     getItemsHtml?: () => string;
     queryKey?: QueryKey
@@ -55,7 +56,7 @@ const ItemsContainer: FC<PropsWithChildren<ItemsContainerProps>> = ({
     isDragreOrderEnabled,
     eventsToMonitor = [],
     parentId,
-    playbackQuery,
+    playbackContext,
     queryKey,
     reloadItems,
     getItemsHtml,
@@ -404,7 +405,10 @@ const ItemsContainer: FC<PropsWithChildren<ItemsContainerProps>> = ({
         <Box
             ref={itemsContainerRef}
             className={itemsContainerClass}
-            data-playback-query={playbackQuery ? JSON.stringify(playbackQuery) : undefined}
+            data-playback-query={playbackContext ? JSON.stringify(playbackContext.query) : undefined}
+            data-playback-library-id={playbackContext?.libraryId}
+            data-playback-view-type={playbackContext?.viewType}
+            data-playback-settings-key={playbackContext?.settingsKey}
         >
             {children}
         </Box>
