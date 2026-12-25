@@ -58,6 +58,7 @@ const LibraryToolbar: FC = () => {
     const { itemType, isPaginationEnabled, isBtnPlayAllEnabled, isBtnQueueEnabled, isBtnShuffleEnabled, isBtnSortEnabled, isBtnFilterEnabled, isBtnNewCollectionEnabled, isBtnNewPlaylistEnabled, isBtnGridListEnabled } = content ?? {};
 
     const isSmallScreen = useMediaQuery(t => t.breakpoints.up('sm'));
+    const isWideScreen = useMediaQuery('(min-width: 840px)');
 
     const { data: item } = useItem(parentId || undefined);
 
@@ -99,6 +100,7 @@ const LibraryToolbar: FC = () => {
             variant='dense'
             className='padded-left padded-right'
             sx={{
+                position: 'relative',
                 display: 'flex',
                 flexWrap: 'wrap',
                 alignItems: 'center'
@@ -151,6 +153,25 @@ const LibraryToolbar: FC = () => {
                             </Button>
                         )}
                     </Box>
+
+                    {isPaginationEnabled && isUserPaginationEnabled && isWideScreen && (
+                        <Box
+                            sx={{
+                                position: 'absolute',
+                                left: '50%',
+                                top: '50%',
+                                transform: 'translate(-50%, -50%)'
+                            }}
+                        >
+                            <Pagination
+                                setLibraryViewSettings={setLibraryViewSettings}
+                                index={startIndex}
+                                pageSize={paginationLimit}
+                                total={totalRecordCount}
+                                disabled={isPending || !isPaginationRequired || itemsResult?.isPlaceholderData}
+                            />
+                        </Box>
+                    )}
 
                     <Stack
                         direction='row'
@@ -261,7 +282,7 @@ const LibraryToolbar: FC = () => {
                             )}
                         </ButtonGroup>
 
-                        {isPaginationEnabled && isUserPaginationEnabled && (
+                        {isPaginationEnabled && isUserPaginationEnabled && !isWideScreen && (
                             <Pagination
                                 setLibraryViewSettings={setLibraryViewSettings}
                                 index={startIndex}
