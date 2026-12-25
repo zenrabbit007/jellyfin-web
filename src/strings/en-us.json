@@ -816,6 +816,8 @@
     "LabelLanguage": "Language",
     "LabelLanNetworks": "LAN networks",
     "LabelLevel": "Level",
+    "LabelPage": "Page",
+    "GoToPage": "Go to page",
     "LabelLibraryPageSize": "Library page size",
     "LabelLibraryPageSizeHelp": "Set the amount of items to show on a library page. Setting a value of 0 will disable pagination. Please note that setting this to 0 or any value greater than 100 may lead to bugs and reduced performance.",
     "LabelMaxDaysForNextUp": "Max days in 'Next Up'",
