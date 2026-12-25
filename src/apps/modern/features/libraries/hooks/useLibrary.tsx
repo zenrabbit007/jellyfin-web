@@ -1,13 +1,12 @@
 import { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/collection-type';
-import { UseQueryResult } from '@tanstack/react-query';
 import React, { type FC, type PropsWithChildren, createContext, useContext, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useLocalStorage } from 'usehooks-ts';
 
 import { useGetItemsViewByType } from 'apps/modern/features/libraries/hooks/api/useItemsViewByType';
+import { type ItemsFeedController, type LibraryItemsResult, useItemsFeed } from 'apps/modern/features/libraries/hooks/api/useItemsFeed';
 import useCurrentTab from 'hooks/useCurrentTab';
-import { ItemDtoQueryResult } from 'types/base/models/item-dto-query-result';
-import { LibraryViewSettings } from 'types/library';
+import { LibraryViewSettings, ViewMode } from 'types/library';
 import { LibraryTab } from 'types/libraryTab';
 import { LibraryTabContent } from 'types/libraryTabContent';
 
@@ -21,7 +20,9 @@ interface LibraryState {
     content?: LibraryTabContent;
     isLibraryPath: boolean;
     id?: string;
-    itemsResult?: UseQueryResult<ItemDtoQueryResult | undefined, Error>;
+    itemsResult?: LibraryItemsResult;
+    feed?: ItemsFeedController;
+    isVirtualFeedEnabled?: boolean;
     viewSettings?: LibraryViewSettings;
     setViewSettings?: React.Dispatch<React.SetStateAction<LibraryViewSettings>>;
 }
@@ -52,12 +53,26 @@ export const LibraryProvider: FC<PropsWithChildren<unknown>> = ({ children }) =>
         getDefaultLibraryViewSettings(settingsViewType)
     );
 
-    const itemsResult = useGetItemsViewByType(
+    const libraryViewSettings = viewSettings ?? getDefaultLibraryViewSettings(settingsViewType);
+    const isVirtualFeedEnabled = libraryViewSettings.ViewMode === ViewMode.GridView
+        && !!viewType
+        && viewType !== LibraryTab.Channels
+        && viewType !== LibraryTab.SeriesTimers;
+    const listItemsResult = useGetItemsViewByType(
         viewType,
         libraryId,
         content?.itemType,
-        viewSettings
+        libraryViewSettings,
+        !isVirtualFeedEnabled
     );
+    const feed = useItemsFeed({
+        viewType,
+        parentId: libraryId,
+        itemType: content?.itemType,
+        libraryViewSettings,
+        enabled: isVirtualFeedEnabled
+    });
+    const itemsResult = isVirtualFeedEnabled ? feed.itemsResult : listItemsResult;
 
     const state = useMemo(() => ({
         ...DEFAULT_LIBRARY_STATE,
@@ -65,10 +80,22 @@ export const LibraryProvider: FC<PropsWithChildren<unknown>> = ({ children }) =>
         isLibraryPath: isLibPath,
         id,
         content,
-        viewSettings,
+        viewSettings: libraryViewSettings,
         setViewSettings,
-        itemsResult
-    }), [collectionType, isLibPath, id, content, viewSettings, setViewSettings, itemsResult]);
+        itemsResult,
+        feed: isVirtualFeedEnabled ? feed : undefined,
+        isVirtualFeedEnabled
+    }), [
+        collectionType,
+        isLibPath,
+        id,
+        content,
+        libraryViewSettings,
+        setViewSettings,
+        itemsResult,
+        feed,
+        isVirtualFeedEnabled
+    ]);
 
     return (
         <LibraryContext.Provider value={state}>

@@ -21,6 +21,7 @@ import { LibraryTab } from 'types/libraryTab';
 import type { ListOptions } from 'types/listOptions';
 
 import AlphabetPicker from './AlphabetPicker';
+import VirtualItemsGrid from './VirtualItemsGrid';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 const ItemsView: FC = () => {
@@ -30,7 +31,9 @@ const ItemsView: FC = () => {
         content,
         itemsResult,
         viewSettings,
-        setViewSettings
+        setViewSettings,
+        feed,
+        isVirtualFeedEnabled
     } = useLibrary();
     const viewType = content?.viewType ?? LibraryTab.Movies;
     const libraryViewSettings = viewSettings ?? getDefaultLibraryViewSettings(viewType);
@@ -166,7 +169,50 @@ const ItemsView: FC = () => {
         viewType
     ]);
 
+    const cardOptions = useMemo(() => getCardOptions(), [getCardOptions]);
+    const virtualFeedKey = useMemo(() => JSON.stringify({
+        viewType,
+        collectionType,
+        parentId,
+        itemType: content?.itemType,
+        SortBy: libraryViewSettings.SortBy,
+        SortOrder: libraryViewSettings.SortOrder,
+        Filters: libraryViewSettings.Filters,
+        Alphabet: libraryViewSettings.Alphabet,
+        ImageType: libraryViewSettings.ImageType,
+        ShowTitle: libraryViewSettings.ShowTitle,
+        ShowYear: libraryViewSettings.ShowYear,
+        CardLayout: libraryViewSettings.CardLayout
+    }), [
+        viewType,
+        collectionType,
+        parentId,
+        content?.itemType,
+        libraryViewSettings.SortBy,
+        libraryViewSettings.SortOrder,
+        libraryViewSettings.Filters,
+        libraryViewSettings.Alphabet,
+        libraryViewSettings.ImageType,
+        libraryViewSettings.ShowTitle,
+        libraryViewSettings.ShowYear,
+        libraryViewSettings.CardLayout
+    ]);
+
     const getItems = useCallback(() => {
+        if (libraryViewSettings.ViewMode === ViewMode.GridView && feed && isVirtualFeedEnabled) {
+            if (!feed.total) {
+                return <NoItemsMessage message={noItemsMessage ?? 'MessageNoItemsAvailable'} />;
+            }
+            return (
+                <VirtualItemsGrid
+                    key={virtualFeedKey}
+                    feed={feed}
+                    cardOptions={cardOptions}
+                    scrollToIndex={libraryViewSettings.StartIndex}
+                />
+            );
+        }
+
         if (!itemsResult?.data?.Items?.length) {
             return <NoItemsMessage message={noItemsMessage ?? 'MessageNoItemsAvailable'} />;
         }
@@ -182,14 +228,18 @@ const ItemsView: FC = () => {
         return (
             <Cards
                 items={itemsResult?.data?.Items ?? []}
-                cardOptions={getCardOptions()}
+                cardOptions={cardOptions}
             />
         );
     }, [
         libraryViewSettings.ViewMode,
+        libraryViewSettings.StartIndex,
         itemsResult?.data?.Items,
+        feed,
+        isVirtualFeedEnabled,
+        virtualFeedKey,
+        cardOptions,
         getListOptions,
-        getCardOptions,
         noItemsMessage
     ]);
 

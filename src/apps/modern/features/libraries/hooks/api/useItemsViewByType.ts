@@ -19,17 +19,66 @@ import type { LibraryViewSettings, ParentId } from 'types/library';
 import { LibraryTab } from 'types/libraryTab';
 import type { ItemDtoQueryResult } from 'types/base/models/item-dto-query-result';
 
+export interface ItemsViewPageOptions {
+    startIndex: number;
+    limit: number;
+}
+
+export const ITEMS_VIEW_BY_TYPE_VIEWS = [
+    LibraryTab.Movies,
+    LibraryTab.Favorites,
+    LibraryTab.Collections,
+    LibraryTab.Series,
+    LibraryTab.Episodes,
+    LibraryTab.Studios,
+    LibraryTab.Albums,
+    LibraryTab.AlbumArtists,
+    LibraryTab.Artists,
+    LibraryTab.Authors,
+    LibraryTab.Persons,
+    LibraryTab.Playlists,
+    LibraryTab.Songs,
+    LibraryTab.Books,
+    LibraryTab.PhotoAlbums,
+    LibraryTab.Photos,
+    LibraryTab.Videos,
+    LibraryTab.Channels,
+    LibraryTab.SeriesTimers,
+    LibraryTab.MusicVideos,
+    LibraryTab.Folders,
+    LibraryTab.Mixed
+];
+
+const getPageQuery = (
+    libraryViewSettings: LibraryViewSettings,
+    page?: ItemsViewPageOptions
+) => {
+    if (page) {
+        return {
+            limit: page.limit,
+            startIndex: page.startIndex
+        };
+    }
+
+    return {
+        ...getLimitQuery(),
+        startIndex: libraryViewSettings.StartIndex
+    };
+};
+
 const fetchGetItemsViewByType = async (
     currentApi: JellyfinApiContext,
     viewType: LibraryTab | undefined,
     parentId: ParentId,
     itemType: BaseItemKind[],
     libraryViewSettings: LibraryViewSettings,
-    options?: AxiosRequestConfig
+    options?: AxiosRequestConfig,
+    page?: ItemsViewPageOptions
 ) => {
     const { api, user } = currentApi;
     if (api && user?.Id && viewType) {
         const isFavorite = libraryViewSettings.Filters?.Status?.includes(ItemFilter.IsFavorite) || undefined;
+        const pageQuery = getPageQuery(libraryViewSettings, page);
         let response;
         switch (viewType) {
             case LibraryTab.AlbumArtists: {
@@ -40,10 +89,9 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         ...getFieldsQuery(viewType, libraryViewSettings),
                         ...getFiltersQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...pageQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
-                        personTypes: [PersonKind.AlbumArtist],
-                        startIndex: libraryViewSettings.StartIndex
+                        personTypes: [PersonKind.AlbumArtist]
                     },
                     {
                         signal: options?.signal
@@ -59,10 +107,9 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         ...getFieldsQuery(viewType, libraryViewSettings),
                         ...getFiltersQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...pageQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
-                        personTypes: [PersonKind.Artist],
-                        startIndex: libraryViewSettings.StartIndex
+                        personTypes: [PersonKind.Artist]
                     },
                     {
                         signal: options?.signal
@@ -78,10 +125,9 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         fields: [ItemFields.PrimaryImageAspectRatio],
                         filters: libraryViewSettings?.Filters?.Status,
-                        ...getLimitQuery(),
+                        ...pageQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
-                        personTypes: [PersonKind.Author],
-                        startIndex: libraryViewSettings.StartIndex
+                        personTypes: [PersonKind.Author]
                     },
                     {
                         signal: options?.signal
@@ -97,10 +143,9 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         fields: [ItemFields.PrimaryImageAspectRatio],
                         filters: libraryViewSettings?.Filters?.Status,
-                        ...getLimitQuery(),
+                        ...pageQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
-                        personTypes: libraryViewSettings?.Filters?.PersonKinds?.length ? libraryViewSettings.Filters.PersonKinds : VIDEO_PERSON_KINDS,
-                        startIndex: libraryViewSettings.StartIndex
+                        personTypes: libraryViewSettings?.Filters?.PersonKinds?.length ? libraryViewSettings.Filters.PersonKinds : VIDEO_PERSON_KINDS
                     },
                     {
                         signal: options?.signal
@@ -114,12 +159,11 @@ const fetchGetItemsViewByType = async (
                         userId: user.Id,
                         parentId: parentId ?? undefined,
                         ...getFieldsQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...pageQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         includeItemTypes: itemType,
                         isFavorite,
-                        enableImageTypes: [ImageType.Thumb],
-                        startIndex: libraryViewSettings.StartIndex
+                        enableImageTypes: [ImageType.Thumb]
                     },
                     {
                         signal: options?.signal
@@ -131,7 +175,7 @@ const fetchGetItemsViewByType = async (
                     {
                         userId: user.Id,
                         fields: [ItemFields.PrimaryImageAspectRatio],
-                        startIndex: libraryViewSettings.StartIndex,
+                        ...(page ? pageQuery : { startIndex: libraryViewSettings.StartIndex }),
                         isFavorite,
                         enableImageTypes: [ImageType.Primary]
                     },
@@ -151,12 +195,11 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         ...getFieldsQuery(viewType, libraryViewSettings),
                         ...getFiltersQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...pageQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         sortBy: libraryViewSettings.SortBy,
                         sortOrder: [libraryViewSettings.SortOrder],
-                        includeItemTypes: itemType,
-                        startIndex: libraryViewSettings.StartIndex
+                        includeItemTypes: itemType
                     },
                     {
                         signal: options?.signal
@@ -185,13 +228,12 @@ const fetchGetItemsViewByType = async (
                         enableImageTypes: [libraryViewSettings.ImageType, ImageType.Backdrop],
                         ...getFieldsQuery(viewType, libraryViewSettings),
                         ...getFiltersQuery(viewType, libraryViewSettings),
-                        ...getLimitQuery(),
+                        ...pageQuery,
                         ...getAlphaPickerQuery(libraryViewSettings),
                         isFavorite: viewType === LibraryTab.Favorites ? true : undefined,
                         sortBy: libraryViewSettings.SortBy,
                         sortOrder: [libraryViewSettings.SortOrder],
-                        includeItemTypes: itemType,
-                        startIndex: libraryViewSettings.StartIndex
+                        includeItemTypes: itemType
                     },
                     {
                         signal: options?.signal
@@ -206,26 +248,59 @@ const fetchGetItemsViewByType = async (
     return {};
 };
 
+export const fetchGetItemsViewByTypePage = (
+    currentApi: JellyfinApiContext,
+    viewType: LibraryTab | undefined,
+    parentId: ParentId,
+    itemType: BaseItemKind[],
+    libraryViewSettings: LibraryViewSettings,
+    page: ItemsViewPageOptions,
+    options?: AxiosRequestConfig
+) => fetchGetItemsViewByType(
+    currentApi,
+    viewType,
+    parentId,
+    itemType,
+    libraryViewSettings,
+    options,
+    page
+);
+
+export const getItemsViewByTypeQueryKey = (
+    userId: string | undefined,
+    viewType: LibraryTab | undefined,
+    parentId: ParentId,
+    itemType: BaseItemKind[],
+    libraryViewSettings: LibraryViewSettings
+) => [
+    'User',
+    userId,
+    'Items',
+    parentId,
+    'ViewByType',
+    viewType,
+    {
+        itemType,
+        libraryViewSettings
+    }
+];
+
 export const useGetItemsViewByType = (
     viewType: LibraryTab | undefined,
     parentId: ParentId,
     itemType: BaseItemKind[] = [],
-    libraryViewSettings: LibraryViewSettings
+    libraryViewSettings: LibraryViewSettings,
+    enabled = true
 ) => {
     const currentApi = useApi();
     return useQuery({
-        queryKey: [
-            'User',
+        queryKey: getItemsViewByTypeQueryKey(
             currentApi.user?.Id,
-            'Items',
-            parentId,
-            'ViewByType',
             viewType,
-            {
-                itemType,
-                libraryViewSettings
-            }
-        ],
+            parentId,
+            itemType,
+            libraryViewSettings
+        ),
         queryFn: ({ signal }) =>
             fetchGetItemsViewByType(
                 currentApi,
@@ -236,31 +311,9 @@ export const useGetItemsViewByType = (
                 { signal }
             ),
         refetchOnWindowFocus: false,
-        enabled: !!currentApi.api && !!currentApi.user?.Id
-            && viewType
-            && [
-                LibraryTab.Movies,
-                LibraryTab.Favorites,
-                LibraryTab.Collections,
-                LibraryTab.Series,
-                LibraryTab.Episodes,
-                LibraryTab.Studios,
-                LibraryTab.Albums,
-                LibraryTab.AlbumArtists,
-                LibraryTab.Artists,
-                LibraryTab.Authors,
-                LibraryTab.Persons,
-                LibraryTab.Playlists,
-                LibraryTab.Songs,
-                LibraryTab.Books,
-                LibraryTab.PhotoAlbums,
-                LibraryTab.Photos,
-                LibraryTab.Videos,
-                LibraryTab.Channels,
-                LibraryTab.SeriesTimers,
-                LibraryTab.MusicVideos,
-                LibraryTab.Folders,
-                LibraryTab.Mixed
-            ].includes(viewType)
+        enabled: enabled
+            && !!currentApi.api && !!currentApi.user?.Id
+            && !!viewType
+            && ITEMS_VIEW_BY_TYPE_VIEWS.includes(viewType)
     });
 };
