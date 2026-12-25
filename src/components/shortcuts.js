@@ -184,6 +184,39 @@ function showContextMenu(card, options = {}) {
     });
 }
 
+function getLibraryPlaybackQuery(card) {
+    const container = card.closest('[data-playback-query]');
+    const value = container?.getAttribute('data-playback-query');
+    if (!value) {
+        return null;
+    }
+
+    try {
+        const query = JSON.parse(value);
+        return query && typeof query === 'object' && !Array.isArray(query) ? query : null;
+    } catch (err) {
+        console.error('[Shortcuts] Failed to read library playback query', err);
+        return null;
+    }
+}
+
+function getCardPlaybackQuery(card, item) {
+    const query = getLibraryPlaybackQuery(card);
+    if (!query || item.MediaType !== 'Video') {
+        return null;
+    }
+
+    // Episodes already build their queue from the series/season in playbackmanager.
+    if (item.Type === 'Episode' || item.Type === 'Program' || item.IsFolder) {
+        return null;
+    }
+
+    return {
+        ...query,
+        includeItemTypes: [item.Type]
+    };
+}
+
 function getItemInfoFromCard(card) {
     return {
         Type: card.getAttribute('data-type'),
@@ -263,7 +296,7 @@ function executeAction(card, target, action) {
             const sortValues = userSettings.getSortValuesLegacy(sortParentId, 'SortName');
 
             if (playbackManager.canPlay(item)) {
-                playbackManager.play({
+                const playbackOptions = {
                     ids: [playableItemId],
                     startPositionTicks: startPositionTicks,
                     serverId: serverId,
@@ -271,7 +304,15 @@ function executeAction(card, target, action) {
                         SortBy: sortValues.sortBy,
                         SortOrder: sortValues.sortOrder
                     }
-                });
+                };
+                const libraryPlaybackQuery = getCardPlaybackQuery(card, item);
+                if (libraryPlaybackQuery) {
+                    playbackOptions.libraryPlayback = {
+                        query: libraryPlaybackQuery
+                    };
+                }
+
+                playbackManager.play(playbackOptions);
             } else {
                 console.warn('Unable to play item', item);
             }

@@ -11,6 +11,10 @@ export interface PlayOptions {
     ids?: string[]
     /** Whether this is the first item in the play queue */
     isFirstItem?: boolean
+    /** Build a play queue from the current library view before starting playback */
+    libraryPlayback?: {
+        query: Record<string, unknown>
+    }
     /** The list of items in the play queue */
     items?: BaseItemDto[] | null
     /** The media source ID to play for the current item */

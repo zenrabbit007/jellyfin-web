@@ -1,4 +1,6 @@
+import { BaseItemKind } from '@jellyfin/sdk/lib/generated-client/models/base-item-kind';
 import { ItemFields } from '@jellyfin/sdk/lib/generated-client/models/item-fields';
+import { ItemFilter } from '@jellyfin/sdk/lib/generated-client/models/item-filter';
 import { ImageType } from '@jellyfin/sdk/lib/generated-client/models/image-type';
 
 import * as userSettings from 'scripts/settings/userSettings';
@@ -153,6 +155,49 @@ export const getFiltersQuery = (
         studioIds: libraryViewSettings?.Filters?.StudioIds,
         audioLanguages: libraryViewSettings?.Filters?.AudioLanguages,
         subtitleLanguages: libraryViewSettings?.Filters?.SubtitleLanguages
+    };
+};
+
+const PLAYABLE_LIBRARY_ITEM_TYPES = new Set<string>([
+    BaseItemKind.Movie,
+    BaseItemKind.MusicVideo,
+    BaseItemKind.Video
+]);
+
+export const hasPlayableLibraryVideo = (itemTypes?: BaseItemKind[]) => {
+    return itemTypes?.some(type => PLAYABLE_LIBRARY_ITEM_TYPES.has(type)) ?? false;
+};
+
+/**
+ * Builds the query for playing a video together with the rest of the current library view.
+ * The query mirrors the library listing (filters, alphabet and sort order) so that the
+ * previous and next buttons follow the order shown in the library.
+ */
+export const getLibraryPlaybackQuery = (
+    viewType: LibraryTab,
+    parentId: string | null | undefined,
+    itemTypes: BaseItemKind[] | undefined,
+    libraryViewSettings: LibraryViewSettings
+) => {
+    if (!parentId || !itemTypes?.length || !hasPlayableLibraryVideo(itemTypes)) {
+        return undefined;
+    }
+
+    const filtersQuery = getFiltersQuery(viewType, libraryViewSettings);
+    const filters = filtersQuery.filters ?? [];
+
+    return {
+        parentId,
+        recursive: viewType !== LibraryTab.Folders,
+        includeItemTypes: itemTypes,
+        sortBy: libraryViewSettings.SortBy,
+        sortOrder: [libraryViewSettings.SortOrder],
+        ...filtersQuery,
+        filters: filters.includes(ItemFilter.IsNotFolder) ?
+            filters :
+            [...filters, ItemFilter.IsNotFolder],
+        ...getAlphaPickerQuery(libraryViewSettings),
+        isFavorite: viewType === LibraryTab.Favorites ? true : undefined
     };
 };
 

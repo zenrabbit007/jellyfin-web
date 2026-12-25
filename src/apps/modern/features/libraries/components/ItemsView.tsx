@@ -6,6 +6,7 @@ import React, { type FC, SetStateAction, useCallback, useMemo } from 'react';
 
 import { useLibrary } from 'apps/modern/features/libraries/hooks/useLibrary';
 import { getDefaultLibraryViewSettings } from 'apps/modern/features/libraries/utils/settings';
+import { getLibraryPlaybackQuery } from 'utils/items';
 import Cards from 'components/cardbuilder/Card/Cards';
 import { CardShape } from 'components/cardbuilder/utils/shape';
 import NoItemsMessage from 'components/common/NoItemsMessage';
@@ -39,6 +40,15 @@ const ItemsView: FC = () => {
         [setViewSettings]
     );
     const { isAlphabetPickerEnabled, noItemsMessage } = content ?? {};
+    const playbackQuery = useMemo(
+        () => getLibraryPlaybackQuery(
+            viewType,
+            parentId,
+            content?.itemType,
+            libraryViewSettings
+        ),
+        [viewType, parentId, content?.itemType, libraryViewSettings]
+    );
     // Check if the alphabet picker will fit in the current viewport
     const isAlphabetPickerSupported = useMediaQuery(t => [
         // Extra small screens have no padding around letters but larger AppBar
@@ -215,6 +225,7 @@ const ItemsView: FC = () => {
                 <ItemsContainer
                     className={itemsContainerClass}
                     parentId={parentId}
+                    playbackQuery={playbackQuery}
                     reloadItems={itemsResult?.refetch}
                     queryKey={allItemsQueryKey}
                 >

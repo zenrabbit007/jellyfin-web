@@ -42,6 +42,7 @@ export interface ItemsContainerProps {
     isDragreOrderEnabled?: boolean;
     eventsToMonitor?: string[];
     parentId?: ParentId;
+    playbackQuery?: Record<string, unknown>;
     reloadItems?: () => void;
     getItemsHtml?: () => string;
     queryKey?: QueryKey
@@ -54,6 +55,7 @@ const ItemsContainer: FC<PropsWithChildren<ItemsContainerProps>> = ({
     isDragreOrderEnabled,
     eventsToMonitor = [],
     parentId,
+    playbackQuery,
     queryKey,
     reloadItems,
     getItemsHtml,
@@ -399,7 +401,11 @@ const ItemsContainer: FC<PropsWithChildren<ItemsContainerProps>> = ({
     );
 
     return (
-        <Box ref={itemsContainerRef} className={itemsContainerClass}>
+        <Box
+            ref={itemsContainerRef}
+            className={itemsContainerClass}
+            data-playback-query={playbackQuery ? JSON.stringify(playbackQuery) : undefined}
+        >
             {children}
         </Box>
     );

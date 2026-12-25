@@ -1812,6 +1812,16 @@ export class PlaybackManager {
             });
         }
 
+        async function getLibraryPlaybackItems(serverId, query) {
+            const request = toItemsRequest(query);
+            delete request.startIndex;
+
+            return getItemsForPlayback(serverId, {
+                ...request,
+                limit: UNLIMITED_ITEMS
+            });
+        }
+
         async function translateItemsForPlayback(items, options) {
             if (!items.length) return [];
 
@@ -1819,6 +1829,24 @@ export class PlaybackManager {
 
             const firstItem = items[0];
             const serverId = firstItem.ServerId;
+
+            if (options.libraryPlayback?.query) {
+                try {
+                    const result = await getLibraryPlaybackItems(serverId, options.libraryPlayback.query);
+                    const startIndex = result.Items.findIndex(item => item.Id === firstItem.Id);
+                    if (startIndex >= 0) {
+                        options.startIndex = startIndex;
+                        return result.Items;
+                    }
+                    console.warn('[playbackmanager] Played item was not found in the library playback query', {
+                        itemId: firstItem.Id,
+                        serverId
+                    });
+                } catch (err) {
+                    console.error('[playbackmanager] Failed to load the library playback queue', err);
+                }
+            }
+
             const promise = getPlaybackPromise(firstItem, serverId, options, items);
 
             if (promise) {
