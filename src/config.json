@@ -62,6 +62,7 @@
     "sessionPlayer/plugin",
     "chromecastPlayer/plugin",
     "stillWatching/plugin",
-    "syncPlay/plugin"
+    "syncPlay/plugin",
+    "hoverReels/plugin"
   ]
 }
