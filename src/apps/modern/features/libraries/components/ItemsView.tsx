@@ -15,6 +15,7 @@ import Loading from 'components/loading/LoadingComponent';
 import { ItemAction } from 'constants/itemAction';
 import ItemsContainer from 'elements/emby-itemscontainer/ItemsContainer';
 import { useApi } from 'hooks/useApi';
+import { useUserSettings } from 'hooks/useUserSettings';
 import type { CardOptions } from 'types/cardOptions';
 import { type LibraryViewSettings, ViewMode } from 'types/library';
 import { LibraryTab } from 'types/libraryTab';
@@ -62,6 +63,8 @@ const ItemsView: FC = () => {
     ].join(', '));
 
     const { serverId, user } = useApi();
+    const { libraryPageSize } = useUserSettings();
+    const virtualPageSize = libraryPageSize > 0 ? libraryPageSize : 100;
 
     // The query key for all items for the current user.
     // This should be used to invalidate queries that affect multiple parents, such as collections and playlists.
@@ -170,6 +173,14 @@ const ItemsView: FC = () => {
     ]);
 
     const cardOptions = useMemo(() => getCardOptions(), [getCardOptions]);
+    const handleVirtualPageChange = useCallback((pageStartIndex: number) => {
+        setLibraryViewSettings((prevState) => (
+            prevState.StartIndex === pageStartIndex ?
+                prevState :
+                { ...prevState, StartIndex: pageStartIndex }
+        ));
+    }, [setLibraryViewSettings]);
+
     const virtualFeedKey = useMemo(() => JSON.stringify({
         viewType,
         collectionType,
@@ -209,6 +220,8 @@ const ItemsView: FC = () => {
                     feed={feed}
                     cardOptions={cardOptions}
                     scrollToIndex={libraryViewSettings.StartIndex}
+                    pageSize={virtualPageSize}
+                    onPageChange={handleVirtualPageChange}
                 />
             );
         }
@@ -234,6 +247,8 @@ const ItemsView: FC = () => {
     }, [
         libraryViewSettings.ViewMode,
         libraryViewSettings.StartIndex,
+        virtualPageSize,
+        handleVirtualPageChange,
         itemsResult?.data?.Items,
         feed,
         isVirtualFeedEnabled,

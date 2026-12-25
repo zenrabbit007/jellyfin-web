@@ -133,6 +133,27 @@ export const getVirtualFeedScrollOffsetForIndex = (
     return row * rowHeight;
 };
 
+export const getVirtualFeedPageStartIndex = (
+    scrollOffset: number,
+    layout: VirtualFeedLayout,
+    pageSize: number
+): number => {
+    const { columns, rowHeight, totalRows, total } = layout;
+    if (!total || columns <= 0 || rowHeight <= 0 || totalRows <= 0 || pageSize <= 0) {
+        return 0;
+    }
+
+    // A row can span a page boundary. Use the last item in the top visible
+    // row as the page anchor: a jump to a page start lands in a row that
+    // contains that start index, and the row's last item stays on that page.
+    const firstVisibleRow = Math.min(
+        totalRows - 1,
+        Math.max(0, Math.floor(Math.max(0, scrollOffset) / rowHeight + 0.02))
+    );
+    const anchorIndex = Math.min(total - 1, firstVisibleRow * columns + columns - 1);
+    return Math.floor(anchorIndex / pageSize) * pageSize;
+};
+
 export const getVirtualFeedPagesForRange = (
     startIndex: number,
     endIndex: number,

@@ -6,6 +6,7 @@ import {
     getVirtualFeedAnchor,
     getVirtualFeedColumns,
     getVirtualFeedLayout,
+    getVirtualFeedPageStartIndex,
     getVirtualFeedPagesForRange,
     getVirtualFeedRowRange,
     getVirtualFeedScrollOffsetForIndex
@@ -101,6 +102,33 @@ describe('virtualFeed', () => {
         it('clamps the target to the end of the library', () => {
             expect(getVirtualFeedScrollOffsetForIndex(99999, layout)).toBe(97 * 350);
             expect(getVirtualFeedScrollOffsetForIndex(-5, layout)).toBe(0);
+        });
+    });
+
+    describe('getVirtualFeedPageStartIndex', () => {
+        const layout = getVirtualFeedLayout(583, 6, 350);
+
+        it('reports the first page at the top and the last page at the end', () => {
+            expect(getVirtualFeedPageStartIndex(0, layout, 100)).toBe(0);
+            expect(getVirtualFeedPageStartIndex(1_000_000, layout, 100)).toBe(500);
+        });
+
+        it('maps a row that crosses a page boundary to the page holding the jump target', () => {
+            // Row 16 holds items 96-101; a jump to item 100 lands on this row.
+            expect(getVirtualFeedPageStartIndex(16 * 350, layout, 100)).toBe(100);
+            expect(getVirtualFeedPageStartIndex(33 * 350, layout, 100)).toBe(200);
+        });
+
+        it('works for other column counts and ignores fractional scroll rounding', () => {
+            const wide = getVirtualFeedLayout(1119, 7, 420);
+            expect(getVirtualFeedPageStartIndex(14 * 420 - 2, wide, 100)).toBe(100);
+            const narrow = getVirtualFeedLayout(1119, 5, 300);
+            expect(getVirtualFeedPageStartIndex(20 * 300, narrow, 100)).toBe(100);
+        });
+
+        it('uses the current library page size', () => {
+            expect(getVirtualFeedPageStartIndex(16 * 350, layout, 50)).toBe(100);
+            expect(getVirtualFeedPageStartIndex(16 * 350, layout, 200)).toBe(0);
         });
     });
 

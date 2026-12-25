@@ -19,6 +19,7 @@ import {
     getVirtualFeedAnchor,
     getVirtualFeedColumns,
     getVirtualFeedLayout,
+    getVirtualFeedPageStartIndex,
     getVirtualFeedRowRange,
     getVirtualFeedScrollOffsetForIndex,
     type VirtualFeedLayout
@@ -41,6 +42,8 @@ interface VirtualItemsGridProps {
     feed: ItemsFeedController;
     cardOptions: CardOptions;
     scrollToIndex?: number;
+    pageSize: number;
+    onPageChange?: (pageStartIndex: number) => void;
 }
 
 interface WindowMetrics {
@@ -56,7 +59,9 @@ const getWindowMetrics = (): WindowMetrics => ({
 const VirtualItemsGrid: FC<VirtualItemsGridProps> = ({
     feed,
     cardOptions,
-    scrollToIndex
+    scrollToIndex,
+    pageSize,
+    onPageChange
 }) => {
     const rootRef = useRef<HTMLDivElement | null>(null);
     const gridRef = useRef<HTMLDivElement | null>(null);
@@ -74,9 +79,14 @@ const VirtualItemsGrid: FC<VirtualItemsGridProps> = ({
     const previousLayoutRef = useRef<VirtualFeedLayout | null>(null);
     const pendingScrollIndexRef = useRef<number | null>(null);
     const lastScrollToIndexRef = useRef<number | undefined>(undefined);
+    const lastReportedPageStartRef = useRef<number | null>(null);
     const restoringAnchorRef = useRef(false);
+    const pageSizeRef = useRef(pageSize);
+    const onPageChangeRef = useRef(onPageChange);
 
     rowWindowRef.current = rowWindow;
+    pageSizeRef.current = pageSize;
+    onPageChangeRef.current = onPageChange;
 
     const sampleItemsRef = useRef<ItemDto[]>([]);
     const sampleItems = useMemo(() => {
@@ -206,6 +216,16 @@ const VirtualItemsGrid: FC<VirtualItemsGridProps> = ({
             return;
         }
 
+        const pageStart = getVirtualFeedPageStartIndex(
+            scrollOffset,
+            currentLayout,
+            pageSizeRef.current
+        );
+        if (lastReportedPageStartRef.current !== pageStart) {
+            lastReportedPageStartRef.current = pageStart;
+            onPageChangeRef.current?.(pageStart);
+        }
+
         setRowWindow((previous) => {
             const previousValid = previous.endRow >= previous.startRow;
             const outside = !previousValid
@@ -285,8 +305,11 @@ const VirtualItemsGrid: FC<VirtualItemsGridProps> = ({
             return;
         }
         if (lastScrollToIndexRef.current !== scrollToIndex) {
+            const reportedPageStart = lastReportedPageStartRef.current;
             lastScrollToIndexRef.current = scrollToIndex;
-            pendingScrollIndexRef.current = scrollToIndex;
+            if (reportedPageStart !== scrollToIndex) {
+                pendingScrollIndexRef.current = scrollToIndex;
+            }
         }
         if (pendingScrollIndexRef.current === null
             || layout.rowHeight <= 0
