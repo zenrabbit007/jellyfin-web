@@ -1942,7 +1942,7 @@
     "LabelExtractReelsDuringLibraryScan": "Extract highlight reels during the library scan",
     "LabelExtractReelsDuringLibraryScanHelp": "Generate reels when videos are imported during the library scan. Otherwise, they will be generated during the highlight reels scheduled task.",
     "LabelSaveReelsLocally": "Save highlight reels next to media",
-    "LabelSaveReelsLocallyHelp": "Save highlight reels into the media folders. If unchecked, reels are stored in the server data directory.",
+    "LabelSaveReelsLocallyHelp": "Save newly generated highlight reels into the media folders. If unchecked, new reels are stored in the server data directory. Existing reels stay where they were generated.",
     "OptionExtractTrickplayImage": "Enable trickplay image extraction",
     "ExtractTrickplayImagesHelp": "Trickplay images are similar to chapter images, except they span the entire length of the content and are used to show a preview when scrubbing through videos.",
     "LabelExternalServerUri": "External URI",
