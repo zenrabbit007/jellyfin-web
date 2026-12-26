@@ -34,6 +34,7 @@ import { ServerConnections } from 'lib/jellyfin-apiclient';
 import LibraryMenu from 'scripts/libraryMenu';
 import { setBackdropTransparency, TRANSPARENCY_LEVEL } from 'components/backdrop/backdrop';
 import { pluginManager } from 'components/pluginManager';
+import { HoldFastForward } from 'utils/holdFastForward';
 import { OSD_HIDE_TIMEOUT_MS } from 'utils/osd';
 
 function getOpenedDialog() {
@@ -386,6 +387,10 @@ export default function (view) {
     }
 
     function onPointerMove(e) {
+        if ((holdFastForward.isPending || holdFastForward.isActive) && e.buttons === 0) {
+            holdFastForward.end();
+        }
+
         if ((e.pointerType || (layoutManager.mobile ? 'touch' : 'mouse')) === 'mouse') {
             const eventX = e.screenX || e.clientX || 0;
             const eventY = e.screenY || e.clientY || 0;
@@ -516,6 +521,7 @@ export default function (view) {
 
         if (state.NowPlayingItem) {
             isEnabled = true;
+            holdFastForward.end();
             updatePlayerStateInternal(event, player, state);
             updatePlaylist();
             enableStopOnBack(true);
@@ -524,6 +530,10 @@ export default function (view) {
     }
 
     function onPlayPauseStateChanged() {
+        if (this.paused()) {
+            holdFastForward.end();
+        }
+
         if (isEnabled) {
             updatePlayPauseState(this.paused());
         }
@@ -554,6 +564,7 @@ export default function (view) {
     }
 
     function onPlaybackStopped(e, state) {
+        holdFastForward.end();
         currentRuntimeTicks = null;
         resetUpNextDialog();
         console.debug('nowplaying event: ' + e.type);
@@ -627,6 +638,8 @@ export default function (view) {
     }
 
     function releaseCurrentPlayer() {
+        holdFastForward.end();
+
         if (loadingTimeout) {
             clearTimeout(loadingTimeout);
             loadingTimeout = null;
@@ -1470,14 +1483,24 @@ export default function (view) {
     }
 
     function onWindowMouseUp() {
+        holdFastForward.end();
         mouseIsDown = false;
         resetIdle();
     }
 
     function onWindowDragEnd() {
         // mousedown -> dragstart -> dragend !!! no mouseup :(
-        mouseIsDown = false;
-        resetIdle();
+        onWindowMouseUp();
+    }
+
+    function onWindowBlur() {
+        holdFastForward.end();
+    }
+
+    function onVisibilityChange() {
+        if (document.hidden) {
+            holdFastForward.end();
+        }
     }
 
     function updateTrickplayBubbleHtml(apiClient, trickplayInfo, item, mediaSourceId, bubble, positionTicks) {
@@ -1667,6 +1690,19 @@ export default function (view) {
     let playbackStartTimeTicks = 0;
     let subtitleSyncOverlay;
     let trickplayResolution = null;
+    const holdFastForward = new HoldFastForward({
+        getPlayer: () => currentPlayer,
+        canStart: () => {
+            const syncPlay = pluginManager.firstOfType(PluginType.SyncPlay)?.instance;
+            return !playbackManager.syncPlayEnabled && !syncPlay?.Manager?.isSyncPlayEnabled?.();
+        },
+        onActivate: () => {
+            if (playPauseClickTimeout) {
+                clearTimeout(playPauseClickTimeout);
+                playPauseClickTimeout = 0;
+            }
+        }
+    });
     const nowPlayingVolumeSlider = view.querySelector('.osdVolumeSlider');
     const nowPlayingVolumeSliderContainer = view.querySelector('.osdVolumeSliderContainer');
     const nowPlayingPositionSlider = view.querySelector('.osdPositionSlider');
@@ -1734,6 +1770,12 @@ export default function (view) {
                 capture: true,
                 passive: true
             });
+            dom.addEventListener(window, 'pointercancel', onWindowMouseUp, {
+                capture: true,
+                passive: true
+            });
+            window.addEventListener('blur', onWindowBlur);
+            document.addEventListener('visibilitychange', onVisibilityChange);
             if (browser.firefox || browser.edge) {
                 dom.addEventListener(document, 'click', onClickCapture, { capture: true });
             }
@@ -1777,6 +1819,13 @@ export default function (view) {
             capture: true,
             passive: true
         });
+        dom.removeEventListener(window, 'pointercancel', onWindowMouseUp, {
+            capture: true,
+            passive: true
+        });
+        window.removeEventListener('blur', onWindowBlur);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        holdFastForward.end();
         if (browser.firefox || browser.edge) {
             dom.removeEventListener(document, 'click', onClickCapture, { capture: true });
         }
@@ -1844,7 +1893,10 @@ export default function (view) {
                     if (playPauseClickTimeout) {
                         clearTimeout(playPauseClickTimeout);
                         playPauseClickTimeout = 0;
+                        holdFastForward.end();
                     } else {
+                        holdFastForward.end();
+                        holdFastForward.start(e.target);
                         playPauseClickTimeout = setTimeout(function() {
                             playbackManager.playPause(currentPlayer);
                             showOsd();
@@ -2065,7 +2117,9 @@ export default function (view) {
     const SyncPlay = pluginManager.firstOfType(PluginType.SyncPlay)?.instance;
     if (SyncPlay) {
         Events.on(SyncPlay.Manager, 'enabled', (_event, enabled) => {
-            if (!enabled) {
+            if (enabled) {
+                holdFastForward.end();
+            } else {
                 const syncPlayIcon = view.querySelector('#syncPlayIcon');
                 syncPlayIcon.style.visibility = 'hidden';
             }

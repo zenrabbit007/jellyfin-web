@@ -2342,7 +2342,9 @@ export class PlaybackManager {
 
                 state.PlayState.PositionTicks = getCurrentTicks(player);
                 state.PlayState.PlaybackStartTimeTicks = self.playbackStartTime(player);
-                state.PlayState.PlaybackRate = self.getPlaybackRate(player);
+                state.PlayState.PlaybackRate = player.getPlaybackRateForReporting ?
+                    player.getPlaybackRateForReporting() :
+                    self.getPlaybackRate(player);
 
                 state.PlayState.SubtitleStreamIndex = self.getSubtitleStreamIndex(player);
                 state.PlayState.SecondarySubtitleStreamIndex = self.getSecondarySubtitleStreamIndex(player);
