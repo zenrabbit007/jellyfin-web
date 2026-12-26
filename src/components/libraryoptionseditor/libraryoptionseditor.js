@@ -716,6 +716,7 @@ export function getLibraryOptions(parent) {
         EnableTrickplayImageExtraction: parent.querySelector('.chkExtractTrickplayImages').checked,
         EnableReelExtraction: parent.querySelector('.chkEnableReelExtraction').checked,
         ExtractReelsDuringLibraryScan: parent.querySelector('.chkExtractReelsDuringLibraryScan').checked,
+        SaveReelsWithMedia: parent.querySelector('.chkSaveReelsLocally').checked,
         ExtractChapterImagesDuringLibraryScan: parent.querySelector('.chkExtractChaptersDuringLibraryScan').checked,
         EnableChapterImageExtraction: parent.querySelector('.chkExtractChapterImages').checked,
         EnableInternetProviders: true,
@@ -791,6 +792,7 @@ export function setLibraryOptions(parent, options) {
     parent.querySelector('.chkExtractTrickplayImages').checked = options.EnableTrickplayImageExtraction;
     parent.querySelector('.chkEnableReelExtraction').checked = options.EnableReelExtraction;
     parent.querySelector('.chkExtractReelsDuringLibraryScan').checked = options.ExtractReelsDuringLibraryScan;
+    parent.querySelector('.chkSaveReelsLocally').checked = options.SaveReelsWithMedia;
     parent.querySelector('.chkSaveTrickplayLocally').checked = options.SaveTrickplayWithMedia;
     parent.querySelector('.chkExtractChaptersDuringLibraryScan').checked = options.ExtractChapterImagesDuringLibraryScan;
     parent.querySelector('.chkExtractChapterImages').checked = options.EnableChapterImageExtraction;
