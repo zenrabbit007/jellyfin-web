@@ -337,6 +337,12 @@ export class HtmlVideoPlayer {
      * @type {number | null | undefined}
      */
     #currentTime;
+    /**
+     * Playback rate to restore after a temporary hold-to-fast-forward speed-up.
+     * Undefined when no temporary rate is active.
+     * @type {number | undefined}
+     */
+    #playbackRateBeforeTemporary;
 
     /**
      * @private (used in other files)
@@ -577,6 +583,7 @@ export class HtmlVideoPlayer {
      */
     async setCurrentSrc(elem, options) {
         elem.removeEventListener('error', this.onError);
+        this.#playbackRateBeforeTemporary = undefined;
 
         let val = options.url;
         console.debug(`playing url: ${val}`);
@@ -945,6 +952,7 @@ export class HtmlVideoPlayer {
 
     destroy() {
         this.setSubtitleOffset.cancel();
+        this.#playbackRateBeforeTemporary = undefined;
 
         destroyHlsPlayer(this);
         destroyFlvPlayer(this);
@@ -2129,6 +2137,7 @@ export class HtmlVideoPlayer {
     }
 
     setPlaybackRate(value) {
+        this.#playbackRateBeforeTemporary = undefined;
         const mediaElement = this.#mediaElement;
         if (mediaElement) {
             mediaElement.playbackRate = value;
@@ -2141,6 +2150,39 @@ export class HtmlVideoPlayer {
             return mediaElement.playbackRate;
         }
         return null;
+    }
+
+    setTemporaryPlaybackRate(value) {
+        const mediaElement = this.#mediaElement;
+        if (!mediaElement) {
+            return false;
+        }
+
+        if (this.#playbackRateBeforeTemporary === undefined) {
+            const currentRate = mediaElement.playbackRate;
+            this.#playbackRateBeforeTemporary = Number.isFinite(currentRate) && currentRate > 0 ? currentRate : 1;
+        }
+
+        mediaElement.playbackRate = value;
+        return true;
+    }
+
+    restoreTemporaryPlaybackRate() {
+        const restoreRate = this.#playbackRateBeforeTemporary;
+        this.#playbackRateBeforeTemporary = undefined;
+
+        const mediaElement = this.#mediaElement;
+        if (mediaElement && restoreRate !== undefined) {
+            mediaElement.playbackRate = restoreRate;
+        }
+    }
+
+    getPlaybackRateForReporting() {
+        if (this.#playbackRateBeforeTemporary !== undefined) {
+            return this.#playbackRateBeforeTemporary;
+        }
+
+        return this.getPlaybackRate();
     }
 
     getSupportedPlaybackRates() {
