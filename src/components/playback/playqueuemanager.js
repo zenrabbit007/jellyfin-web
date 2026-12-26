@@ -50,6 +50,28 @@ class PlayQueueManager {
         }
     }
 
+    replaceWindow(items, currentItemId) {
+        const currentItem = this._playlist.find(item => item.Id === currentItemId);
+        if (!currentItem || !items.some(item => item.Id === currentItemId)) {
+            return null;
+        }
+
+        const playlist = [];
+        for (const item of items) {
+            if (item.Id === currentItemId) {
+                playlist.push(currentItem);
+            } else {
+                addUniquePlaylistItemId(item);
+                playlist.push(item);
+            }
+        }
+
+        this._playlist = playlist;
+        this._sortedPlaylist = [];
+        this._currentPlaylistItemId = currentItem.PlaylistItemId;
+        return currentItem;
+    }
+
     shufflePlaylist() {
         this._sortedPlaylist = [];
         for (const item of this._playlist) {

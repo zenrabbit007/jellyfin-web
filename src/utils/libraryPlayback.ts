@@ -25,7 +25,8 @@ let activeLibraryPlayback: ActiveLibraryPlayback | null = null;
 export const rememberLibraryPlayback = (
     options: LibraryPlaybackOptions | undefined,
     items: BaseItemDto[],
-    firstItemId: string
+    firstItemId: string,
+    baseIndex = 0
 ) => {
     if (
         !options?.libraryId
@@ -48,7 +49,7 @@ export const rememberLibraryPlayback = (
         settingsKey: options.settingsKey,
         itemIds,
         currentItemId: firstItemId,
-        currentIndex: firstIndex
+        currentIndex: baseIndex + firstIndex
     };
 };
 
@@ -56,18 +57,20 @@ export const rememberLibraryPlayback = (
  * Follows the item that is actually playing, whatever navigation (next,
  * previous, queue selection) led to it.
  */
-export const noteLibraryPlaybackItem = (itemId: string | null | undefined) => {
+export const noteLibraryPlaybackItem = (itemId: string | null | undefined, index?: number) => {
     if (!activeLibraryPlayback || !itemId) {
         return;
     }
 
-    const index = activeLibraryPlayback.itemIds.indexOf(itemId);
-    if (index < 0) {
+    const itemIndex = typeof index === 'number' && Number.isInteger(index) && index >= 0 ?
+        index :
+        activeLibraryPlayback.itemIds.indexOf(itemId);
+    if (itemIndex < 0) {
         return;
     }
 
     activeLibraryPlayback.currentItemId = itemId;
-    activeLibraryPlayback.currentIndex = index;
+    activeLibraryPlayback.currentIndex = itemIndex;
 };
 
 /**

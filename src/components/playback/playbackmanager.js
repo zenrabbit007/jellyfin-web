@@ -40,6 +40,7 @@ import * as bitrateTest from 'utils/bitrateTest';
 import { noteLibraryPlaybackItem, rememberLibraryPlayback } from 'utils/libraryPlayback';
 
 const UNLIMITED_ITEMS = -1;
+const LIBRARY_PLAYBACK_WINDOW_SIZE = 3;
 
 function enableLocalPlaylistManagement(player) {
     if (player.getPlaylist) {
@@ -722,6 +723,7 @@ export class PlaybackManager {
         const playerStates = {};
 
         this._playQueueManager = new PlayQueueManager();
+        let libraryPlaybackSession = null;
 
         self.currentItem = function (player) {
             if (!player) {
@@ -1813,14 +1815,32 @@ export class PlaybackManager {
             });
         }
 
-        async function getLibraryPlaybackItems(serverId, query) {
+        async function getLibraryPlaybackWindow(serverId, query, index) {
             const request = toItemsRequest(query);
             delete request.startIndex;
+            delete request.limit;
 
-            return getItemsForPlayback(serverId, {
+            const startIndex = Math.max(0, index - 1);
+            const limit = Math.min(LIBRARY_PLAYBACK_WINDOW_SIZE, index - startIndex + 2);
+            const result = await getItemsForPlayback(serverId, {
                 ...request,
-                limit: UNLIMITED_ITEMS
+                startIndex,
+                limit
             });
+            const resultStartIndex = result.StartIndex ?? startIndex;
+            const windowItems = result.Items || [];
+            const itemIndices = new Map();
+            windowItems.forEach((item, offset) => {
+                if (item.Id) {
+                    itemIndices.set(item.Id, resultStartIndex + offset);
+                }
+            });
+
+            return {
+                items: windowItems,
+                startIndex: resultStartIndex,
+                itemIndices
+            };
         }
 
         async function translateItemsForPlayback(items, options) {
@@ -1831,21 +1851,30 @@ export class PlaybackManager {
             const firstItem = items[0];
             const serverId = firstItem.ServerId;
 
-            if (options.libraryPlayback?.query) {
+            if (options.libraryPlayback?.query && Number.isInteger(options.libraryPlayback.itemIndex)) {
                 try {
-                    const result = await getLibraryPlaybackItems(serverId, options.libraryPlayback.query);
-                    const startIndex = result.Items.findIndex(item => item.Id === firstItem.Id);
+                    const itemIndex = options.libraryPlayback.itemIndex;
+                    const window = await getLibraryPlaybackWindow(serverId, options.libraryPlayback.query, itemIndex);
+                    const startIndex = window.items.findIndex(item => item.Id === firstItem.Id);
                     if (startIndex >= 0) {
                         options.startIndex = startIndex;
-                        rememberLibraryPlayback(options.libraryPlayback, result.Items, firstItem.Id);
-                        return result.Items;
+                        rememberLibraryPlayback(options.libraryPlayback, window.items, firstItem.Id, window.startIndex);
+                        libraryPlaybackSession = {
+                            serverId,
+                            query: options.libraryPlayback.query,
+                            currentIndex: window.startIndex + startIndex,
+                            itemIndices: window.itemIndices,
+                            refreshToken: 0
+                        };
+                        return window.items;
                     }
-                    console.warn('[playbackmanager] Played item was not found in the library playback query', {
+                    console.warn('[playbackmanager] Played item was not found in the library playback window', {
                         itemId: firstItem.Id,
-                        serverId
+                        serverId,
+                        itemIndex
                     });
                 } catch (err) {
-                    console.error('[playbackmanager] Failed to load the library playback queue', err);
+                    console.error('[playbackmanager] Failed to load the library playback window', err);
                 }
             }
 
@@ -1856,6 +1885,62 @@ export class PlaybackManager {
                 return result ? result.Items : items;
             } else {
                 return items;
+            }
+        }
+
+        function getLibraryPlaybackSessionIndex(itemId) {
+            if (!libraryPlaybackSession || !itemId) {
+                return null;
+            }
+            const index = libraryPlaybackSession.itemIndices.get(itemId);
+            return Number.isInteger(index) ? index : null;
+        }
+
+        function refreshLibraryPlaybackWindow(player, itemId, index) {
+            const session = libraryPlaybackSession;
+            if (!session) {
+                return;
+            }
+            const token = ++session.refreshToken;
+            getLibraryPlaybackWindow(session.serverId, session.query, index)
+                .then((window) => {
+                    if (libraryPlaybackSession !== session || session.refreshToken !== token) {
+                        return;
+                    }
+                    window.itemIndices.forEach((itemIndex, id) => {
+                        session.itemIndices.set(id, itemIndex);
+                    });
+                    if (!player || !enableLocalPlaylistManagement(player)) {
+                        return;
+                    }
+                    if (self.currentItem(player)?.Id !== itemId) {
+                        return;
+                    }
+                    const currentItem = self._playQueueManager.replaceWindow(window.items, itemId);
+                    if (currentItem) {
+                        Events.trigger(player, 'playlistitemadd');
+                    }
+                })
+                .catch((err) => {
+                    console.error('[playbackmanager] Failed to refresh the library playback window', err);
+                });
+        }
+
+        function noteLibraryPlaybackState(state) {
+            const itemId = state?.NowPlayingItem?.Id;
+            if (!itemId) {
+                return;
+            }
+            const index = getLibraryPlaybackSessionIndex(itemId);
+            if (index === null) {
+                noteLibraryPlaybackItem(itemId);
+                return;
+            }
+            const changed = libraryPlaybackSession.currentIndex !== index;
+            libraryPlaybackSession.currentIndex = index;
+            noteLibraryPlaybackItem(itemId, index);
+            if (changed) {
+                refreshLibraryPlaybackWindow(self._currentPlayer, itemId, index);
             }
         }
 
@@ -2162,6 +2247,7 @@ export class PlaybackManager {
 
         self.play = async function (options) {
             normalizePlayOptions(options);
+            libraryPlaybackSession = null;
 
             if (self._currentPlayer) {
                 if (options.enableRemotePlayers === false && !self._currentPlayer.isLocalPlayer) {
@@ -3312,10 +3398,12 @@ export class PlaybackManager {
         };
 
         self.queue = function (options, player = this._currentPlayer) {
+            libraryPlaybackSession = null;
             return queue(options, '', player);
         };
 
         self.queueNext = function (options, player = this._currentPlayer) {
+            libraryPlaybackSession = null;
             return queue(options, 'next', player);
         };
 
@@ -3437,7 +3525,7 @@ export class PlaybackManager {
             const fullscreen = playOptions.fullscreen;
 
             const state = self.getPlayerState(player, streamInfo.item, streamInfo.mediaSource);
-            noteLibraryPlaybackItem(state.NowPlayingItem?.Id);
+            noteLibraryPlaybackState(state);
 
             reportPlayback(self, state, player, true, state.NowPlayingItem.ServerId, 'reportPlaybackStart');
 
@@ -3469,7 +3557,7 @@ export class PlaybackManager {
             streamInfo.playbackStartTimeTicks = new Date().getTime() * 10000;
 
             const state = self.getPlayerState(player, item, mediaSource);
-            noteLibraryPlaybackItem(state.NowPlayingItem?.Id);
+            noteLibraryPlaybackState(state);
 
             reportPlayback(self, state, player, true, state.NowPlayingItem.ServerId, 'reportPlaybackStart');
 
@@ -3489,7 +3577,7 @@ export class PlaybackManager {
 
             stopPlaybackProgressTimer(player);
             const state = self.getPlayerState(player, playerStopInfo.item, playerStopInfo.mediaSource);
-            noteLibraryPlaybackItem(state.NowPlayingItem?.Id);
+            noteLibraryPlaybackState(state);
 
             const nextItem = playerStopInfo.nextItem;
             const nextMediaType = playerStopInfo.nextMediaType;
@@ -3596,7 +3684,7 @@ export class PlaybackManager {
 
             // User clicked stop or content ended
             const state = self.getPlayerState(player);
-            noteLibraryPlaybackItem(state.NowPlayingItem?.Id);
+            noteLibraryPlaybackState(state);
             const data = getPlayerData(player);
             const streamInfo = data.streamInfo;
 

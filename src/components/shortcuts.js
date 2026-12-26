@@ -212,11 +212,13 @@ function getCardPlaybackContext(card, item) {
         return null;
     }
 
+    const itemIndex = Number(card.getAttribute('data-item-index'));
     return {
         query: {
             ...query,
             includeItemTypes: [item.Type]
         },
+        itemIndex: Number.isInteger(itemIndex) && itemIndex >= 0 ? itemIndex : undefined,
         libraryId: container?.getAttribute('data-playback-library-id') ?? undefined,
         viewType: container?.getAttribute('data-playback-view-type') ?? undefined,
         settingsKey: container?.getAttribute('data-playback-settings-key') ?? undefined

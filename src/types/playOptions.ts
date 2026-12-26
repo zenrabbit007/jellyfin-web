@@ -3,6 +3,8 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client/models/base
 export interface LibraryPlaybackOptions {
     /** The query used to build the play queue from the current library view */
     query: Record<string, unknown>
+    /** The zero-based index of the clicked item in the library query */
+    itemIndex?: number
     /** The library the queue was built from */
     libraryId?: string
     /** The library tab's view type */

@@ -370,6 +370,7 @@ const VirtualItemsGrid: FC<VirtualItemsGridProps> = ({
                         key={item.Id ?? `item-${index}`}
                         item={item}
                         cardOptions={resolvedCardOptions}
+                        itemIndex={index}
                     />
                 );
             } else {

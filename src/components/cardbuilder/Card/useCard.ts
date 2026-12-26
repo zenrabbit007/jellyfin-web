@@ -19,9 +19,10 @@ import { getCardImageUrl } from '../utils/url';
 interface UseCardProps {
     item: ItemDto;
     cardOptions: CardOptions;
+    itemIndex?: number;
 }
 
-function useCard({ item, cardOptions }: UseCardProps) {
+function useCard({ item, cardOptions, itemIndex }: UseCardProps) {
     const { api } = useApi();
     const action = resolveAction({
         defaultAction: cardOptions.action ?? ItemAction.Link,
@@ -79,6 +80,7 @@ function useCard({ item, cardOptions }: UseCardProps) {
             itemStartDate: item.StartDate,
             itemEndDate: item.EndDate,
             itemUserData: item.UserData,
+            itemIndex,
             prefix
         }
     );

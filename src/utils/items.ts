@@ -223,6 +223,7 @@ export function getDataAttributes(
         'data-path': opts.itemPath,
         'data-prefix': opts.prefix,
         'data-positionticks': opts.itemUserData?.PlaybackPositionTicks,
+        'data-item-index': opts.itemIndex,
         'data-startdate': opts.itemStartDate?.toString(),
         'data-enddate': opts.itemEndDate?.toString()
     };

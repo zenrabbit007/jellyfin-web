@@ -24,7 +24,8 @@ export type AttributesOpts = {
     itemPath?: Nullable<string>,
     itemStartDate?: Nullable<string>,
     itemEndDate?: Nullable<string>,
-    itemUserData?: UserItemDataDto
+    itemUserData?: UserItemDataDto,
+    itemIndex?: Nullable<number>
 };
 
 export type DataAttributes = {
@@ -48,4 +49,5 @@ export type DataAttributes = {
     'data-action'?: ItemAction | null;
     'data-positionticks'?: Nullable<number>;
     'data-isfolder'?: Nullable<boolean>;
+    'data-item-index'?: Nullable<number>;
 };

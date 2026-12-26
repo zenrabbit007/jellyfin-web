@@ -10,11 +10,12 @@ import '../../guide/programs.scss';
 interface ListProps {
     index: number;
     item: ItemDto;
+    itemIndex?: number;
     listOptions?: ListOptions;
 }
 
-const List: FC<ListProps> = ({ index, item, listOptions = {} }) => {
-    const { getListdWrapperProps, getListContentProps } = useList({ item, listOptions } );
+const List: FC<ListProps> = ({ index, item, itemIndex, listOptions = {} }) => {
+    const { getListdWrapperProps, getListContentProps } = useList({ item, listOptions, itemIndex } );
     const listWrapperProps = getListdWrapperProps();
     const listContentProps = getListContentProps();
 

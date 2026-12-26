@@ -12,21 +12,24 @@ import '../listview.scss';
 interface ListsProps {
     items: ItemDto[];
     listOptions?: ListOptions;
+    startIndex?: number;
 }
 
-const Lists: FC<ListsProps> = ({ items = [], listOptions = {} }) => {
-    const groupedData = groupBy(items, (item) => {
+const Lists: FC<ListsProps> = ({ items = [], listOptions = {}, startIndex = 0 }) => {
+    const indexedItems = items.map((item, itemIndex) => ({ item, itemIndex }));
+    const groupedData = groupBy(indexedItems, ({ item }) => {
         if (listOptions.showIndex) {
             return getIndex(item, listOptions);
         }
         return '';
     });
 
-    const renderListItem = (item: ItemDto, index: number) => {
+    const renderListItem = (item: ItemDto, index: number, itemIndex: number) => {
         return (
             <List
-                key={`${item.Id}-${index}`}
+                key={`${item.Id}-${itemIndex}`}
                 index={index}
+                itemIndex={startIndex + itemIndex}
                 item={item}
                 listOptions={listOptions}
             />
@@ -44,7 +47,7 @@ const Lists: FC<ListsProps> = ({ items = [], listOptions = {} }) => {
                                 {itemGroupTitle}
                             </ListGroupHeaderWrapper>
                         )}
-                        {getItems.map((item) => renderListItem(item, index))}
+                        {getItems.map(({ item, itemIndex }) => renderListItem(item, index, itemIndex))}
                     </Box>
                 )
             )}

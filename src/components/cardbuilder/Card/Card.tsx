@@ -9,10 +9,11 @@ import type { ItemDto } from 'types/base/models/item-dto';
 interface CardProps {
     item: ItemDto;
     cardOptions: CardOptions;
+    itemIndex?: number;
 }
 
-const Card: FC<CardProps> = ({ item, cardOptions }) => {
-    const { getCardWrapperProps, getCardBoxProps } = useCard({ item, cardOptions } );
+const Card: FC<CardProps> = ({ item, cardOptions, itemIndex }) => {
+    const { getCardWrapperProps, getCardBoxProps } = useCard({ item, cardOptions, itemIndex } );
     const cardWrapperProps = getCardWrapperProps();
     const cardBoxProps = getCardBoxProps();
     return (

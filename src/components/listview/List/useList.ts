@@ -10,9 +10,10 @@ import type { ListOptions } from 'types/listOptions';
 interface UseListProps {
     item: ItemDto;
     listOptions: ListOptions;
+    itemIndex?: number;
 }
 
-function useList({ item, listOptions }: UseListProps) {
+function useList({ item, listOptions, itemIndex }: UseListProps) {
     const action = listOptions.action ?? ItemAction.Link;
     const isLargeStyle = listOptions.imageSize === 'large';
     const enableOverview = listOptions.enableOverview;
@@ -34,7 +35,8 @@ function useList({ item, listOptions }: UseListProps) {
             itemMediaType: item.MediaType,
             itemCollectionType: item.CollectionType,
             itemIsFolder: item.IsFolder,
-            itemPlaylistItemId: item.PlaylistItemId
+            itemPlaylistItemId: item.PlaylistItemId,
+            itemIndex
         }
     );
 

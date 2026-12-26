@@ -261,6 +261,7 @@ const ItemsView: FC = () => {
                 <Lists
                     items={itemsResult?.data?.Items ?? []}
                     listOptions={getListOptions()}
+                    startIndex={libraryViewSettings.StartIndex ?? 0}
                 />
             );
         }
@@ -268,6 +269,7 @@ const ItemsView: FC = () => {
             <Cards
                 items={itemsResult?.data?.Items ?? []}
                 cardOptions={cardOptions}
+                startIndex={libraryViewSettings.StartIndex ?? 0}
             />
         );
     }, [
