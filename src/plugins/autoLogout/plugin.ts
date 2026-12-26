@@ -10,6 +10,7 @@ import Events from 'utils/events';
 
 const TICK_INTERVAL_MS = 1000;
 const POINTER_MOVE_THRESHOLD_PX = 10;
+const LOGOUT_WAIT_MS = 3000;
 const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'];
 
 class AutoLogoutPlugin {
@@ -169,6 +170,34 @@ class AutoLogoutPlugin {
         Events.off(playbackManager, 'playerchange', this.checkNow);
     }
 
+    private clearStoredAccessTokens() {
+        try {
+            const raw = window.localStorage.getItem('jellyfin_credentials');
+
+            if (!raw) {
+                return;
+            }
+
+            const credentials = JSON.parse(raw);
+
+            if (Array.isArray(credentials?.Servers)) {
+                credentials.Servers.forEach((server: Record<string, unknown>) => {
+                    server.UserId = null;
+                    server.AccessToken = null;
+                    server.ExchangeToken = null;
+                });
+                window.localStorage.setItem('jellyfin_credentials', JSON.stringify(credentials));
+            }
+        } catch {
+            window.localStorage.removeItem('jellyfin_credentials');
+        }
+    }
+
+    private redirectToLogin() {
+        const loginUrl = `${window.location.pathname}${window.location.search}#/login`;
+        window.location.replace(loginUrl);
+    }
+
     private async logout() {
         if (this.loggingOut) {
             return;
@@ -177,15 +206,30 @@ class AutoLogoutPlugin {
         this.loggingOut = true;
         console.info('[AutoLogout] Signing out after inactivity');
 
+        let timer: number | undefined;
+
         try {
-            await dashboard.logout();
+            // The router can wait forever on a pending view transition, and a network
+            // sign-out request can hang. Do not let either keep the authenticated
+            // library view on screen after the timeout has elapsed.
+            await Promise.race([
+                dashboard.logout(),
+                new Promise<void>(resolve => {
+                    timer = window.setTimeout(resolve, LOGOUT_WAIT_MS);
+                })
+            ]);
         } catch (error) {
             console.error('[AutoLogout] Sign out failed, clearing stored credentials', error);
-            // Fail closed: remove the saved credentials and reload to the login flow.
-            window.localStorage.removeItem('jellyfin_credentials');
-            window.location.hash = '#/login';
-            window.location.reload();
+        } finally {
+            if (timer !== undefined) {
+                window.clearTimeout(timer);
+            }
         }
+
+        // Fail closed: guarantee the local token is gone and force a fresh load of
+        // the login route so no authenticated view can remain rendered.
+        this.clearStoredAccessTokens();
+        this.redirectToLogin();
     }
 }
 

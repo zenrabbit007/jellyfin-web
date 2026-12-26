@@ -50,6 +50,7 @@ async function flushPromises() {
 
 describe('AutoLogoutPlugin', () => {
     let plugin: AutoLogoutPlugin | undefined;
+    let redirectToLogin: ReturnType<typeof vi.spyOn>;
 
     beforeEach(() => {
         vi.useFakeTimers();
@@ -60,6 +61,23 @@ describe('AutoLogoutPlugin', () => {
         mocks.state.paused = false;
         mocks.logout.mockReset();
         mocks.logout.mockResolvedValue(undefined);
+
+        const storage = new Map<string, string>();
+        Object.defineProperty(window, 'localStorage', {
+            configurable: true,
+            value: {
+                getItem: (key: string) => storage.get(key) ?? null,
+                setItem: (key: string, value: string) => { storage.set(key, value); },
+                removeItem: (key: string) => { storage.delete(key); },
+                clear: () => storage.clear(),
+                key: (index: number) => Array.from(storage.keys())[index] ?? null,
+                get length() { return storage.size; }
+            }
+        });
+
+        redirectToLogin = vi
+            .spyOn(AutoLogoutPlugin.prototype as unknown as { redirectToLogin: () => void }, 'redirectToLogin')
+            .mockImplementation(() => undefined);
     });
 
     afterEach(() => {
@@ -159,6 +177,38 @@ describe('AutoLogoutPlugin', () => {
 
         await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
         expect(mocks.logout).not.toHaveBeenCalled();
+    });
+
+    it('forces the login screen after signing out', async () => {
+        window.localStorage.setItem('jellyfin_credentials', JSON.stringify({
+            Servers: [{ Id: 'server', AccessToken: 'secret', UserId: 'user' }]
+        }));
+        plugin = new AutoLogoutPlugin();
+
+        await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
+        await flushPromises();
+
+        expect(mocks.logout).toHaveBeenCalledTimes(1);
+        expect(redirectToLogin).toHaveBeenCalledTimes(1);
+        const credentials = JSON.parse(window.localStorage.getItem('jellyfin_credentials') || '{}');
+        expect(credentials.Servers[0].AccessToken).toBeNull();
+        expect(credentials.Servers[0].UserId).toBeNull();
+    });
+
+    it('clears the token and redirects when router sign-out hangs', async () => {
+        mocks.logout.mockReturnValue(new Promise<void>(() => { /* never resolves */ }));
+        window.localStorage.setItem('jellyfin_credentials', JSON.stringify({
+            Servers: [{ Id: 'server', AccessToken: 'secret', UserId: 'user' }]
+        }));
+        plugin = new AutoLogoutPlugin();
+
+        await vi.advanceTimersByTimeAsync(15 * 60 * 1000 + 3000);
+        await flushPromises();
+
+        expect(redirectToLogin).toHaveBeenCalledTimes(1);
+        const credentials = JSON.parse(window.localStorage.getItem('jellyfin_credentials') || '{}');
+        expect(credentials.Servers[0].AccessToken).toBeNull();
+        expect(credentials.Servers[0].UserId).toBeNull();
     });
 
     it('signs out when the tab becomes visible after the deadline passed', async () => {
