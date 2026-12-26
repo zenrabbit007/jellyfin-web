@@ -34,6 +34,7 @@ import { ServerConnections } from 'lib/jellyfin-apiclient';
 import LibraryMenu from 'scripts/libraryMenu';
 import { setBackdropTransparency, TRANSPARENCY_LEVEL } from 'components/backdrop/backdrop';
 import { pluginManager } from 'components/pluginManager';
+import { OSD_HIDE_TIMEOUT_MS } from 'utils/osd';
 
 function getOpenedDialog() {
     return document.querySelector('.dialogContainer .dialog.opened');
@@ -294,7 +295,7 @@ export default function (view) {
 
     function startOsdHideTimer() {
         stopOsdHideTimer();
-        osdHideTimeout = setTimeout(hideOsd, 3e3);
+        osdHideTimeout = setTimeout(hideOsd, OSD_HIDE_TIMEOUT_MS);
     }
 
     function stopOsdHideTimer() {
