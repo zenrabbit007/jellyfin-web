@@ -1,5 +1,6 @@
 import { playbackManager } from 'components/playback/playbackmanager';
 import {
+    AUTO_LOGOUT_ACTIVITY_KEY,
     AUTO_LOGOUT_SETTING_KEY,
     normalizeAutoLogoutMinutes
 } from 'constants/autoLogout';
@@ -10,6 +11,7 @@ import Events from 'utils/events';
 
 const TICK_INTERVAL_MS = 1000;
 const POINTER_MOVE_THRESHOLD_PX = 10;
+const ACTIVITY_PUBLISH_INTERVAL_MS = 1000;
 const LOGOUT_WAIT_MS = 3000;
 const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'];
 
@@ -20,6 +22,7 @@ class AutoLogoutPlugin {
 
     private intervalId?: number;
     private lastActivity = Date.now();
+    private lastPublishedActivity = 0;
     private lastPointerX?: number;
     private lastPointerY?: number;
     private loggingOut = false;
@@ -31,6 +34,7 @@ class AutoLogoutPlugin {
         document.addEventListener('visibilitychange', this.checkNow);
         window.addEventListener('focus', this.checkNow);
         window.addEventListener('pageshow', this.checkNow);
+        window.addEventListener('storage', this.onStorage);
 
         Events.on(ServerConnections, 'localusersignedin', this.onSignedIn);
         Events.on(ServerConnections, 'localusersignedout', this.onSignedOut);
@@ -70,15 +74,37 @@ class AutoLogoutPlugin {
         this.noteActivity();
     };
 
+    private onStorage = (event: StorageEvent) => {
+        if (event.key !== 'jellyfin_credentials' || !this.isLoggedIn()) {
+            return;
+        }
+
+        let hasToken = false;
+
+        try {
+            const credentials = event.newValue ? JSON.parse(event.newValue) : null;
+            hasToken = Array.isArray(credentials?.Servers) && credentials.Servers.some(
+                (server: { AccessToken?: unknown; UserId?: unknown }) => Boolean(server?.AccessToken && server?.UserId)
+            );
+        } catch {
+            hasToken = false;
+        }
+
+        if (!hasToken) {
+            this.loggingOut = true;
+            this.redirectToLogin();
+        }
+    };
+
     private onSignedIn = () => {
         this.loggingOut = false;
-        this.noteActivity();
+        this.noteActivity(true);
         this.tick();
     };
 
     private onSignedOut = () => {
         this.loggingOut = false;
-        this.noteActivity();
+        this.lastActivity = Date.now();
     };
 
     private onSettingsChange = (_event: unknown, name?: string) => {
@@ -86,12 +112,12 @@ class AutoLogoutPlugin {
             return;
         }
 
-        this.noteActivity();
+        this.noteActivity(true);
         this.tick();
     };
 
     private onPlaybackStopped = () => {
-        this.noteActivity();
+        this.noteActivity(true);
         this.tick();
     };
 
@@ -99,8 +125,35 @@ class AutoLogoutPlugin {
         this.tick();
     };
 
-    private noteActivity() {
-        this.lastActivity = Date.now();
+    private readSharedActivity() {
+        try {
+            const raw = window.localStorage.getItem(AUTO_LOGOUT_ACTIVITY_KEY);
+            const value = raw === null ? 0 : Number(raw);
+
+            return Number.isFinite(value) ? value : 0;
+        } catch {
+            return 0;
+        }
+    }
+
+    private publishActivity(now: number, force = false) {
+        if (!force && now - this.lastPublishedActivity < ACTIVITY_PUBLISH_INTERVAL_MS) {
+            return;
+        }
+
+        this.lastPublishedActivity = now;
+
+        try {
+            window.localStorage.setItem(AUTO_LOGOUT_ACTIVITY_KEY, String(now));
+        } catch {
+            // Activity is still tracked in this tab when storage is unavailable.
+        }
+    }
+
+    private noteActivity(force = false) {
+        const now = Date.now();
+        this.lastActivity = now;
+        this.publishActivity(now, force);
     }
 
     private isLoggedIn() {
@@ -137,9 +190,15 @@ class AutoLogoutPlugin {
             return;
         }
 
+        const sharedActivity = this.readSharedActivity();
+        if (sharedActivity > this.lastActivity) {
+            this.lastActivity = sharedActivity;
+        }
+
         if (this.isPlaying()) {
             // The desktop client suspends its idle timer during playback.
             this.lastActivity = now;
+            this.publishActivity(now, true);
             return;
         }
 
@@ -160,6 +219,7 @@ class AutoLogoutPlugin {
         document.removeEventListener('visibilitychange', this.checkNow);
         window.removeEventListener('focus', this.checkNow);
         window.removeEventListener('pageshow', this.checkNow);
+        window.removeEventListener('storage', this.onStorage);
 
         Events.off(ServerConnections, 'localusersignedin', this.onSignedIn);
         Events.off(ServerConnections, 'localusersignedout', this.onSignedOut);

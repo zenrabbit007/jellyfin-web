@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AUTO_LOGOUT_SETTING_KEY, normalizeAutoLogoutMinutes } from 'constants/autoLogout';
+import {
+    AUTO_LOGOUT_ACTIVITY_KEY,
+    AUTO_LOGOUT_SETTING_KEY,
+    normalizeAutoLogoutMinutes
+} from 'constants/autoLogout';
 import Events from 'utils/events';
 
 import AutoLogoutPlugin from './plugin';
@@ -193,6 +197,34 @@ describe('AutoLogoutPlugin', () => {
         const credentials = JSON.parse(window.localStorage.getItem('jellyfin_credentials') || '{}');
         expect(credentials.Servers[0].AccessToken).toBeNull();
         expect(credentials.Servers[0].UserId).toBeNull();
+    });
+
+    it('keeps the session alive when another tab is active', async () => {
+        plugin = new AutoLogoutPlugin();
+
+        await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+        window.localStorage.setItem(AUTO_LOGOUT_ACTIVITY_KEY, String(Date.now()));
+
+        await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+        await flushPromises();
+        expect(mocks.logout).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+        await flushPromises();
+        expect(mocks.logout).toHaveBeenCalledTimes(1);
+    });
+
+    it('redirects when another tab clears the stored credentials', () => {
+        plugin = new AutoLogoutPlugin();
+
+        window.dispatchEvent(new StorageEvent('storage', {
+            key: 'jellyfin_credentials',
+            newValue: JSON.stringify({
+                Servers: [{ Id: 'server', AccessToken: null, UserId: null }]
+            })
+        }));
+
+        expect(redirectToLogin).toHaveBeenCalledTimes(1);
     });
 
     it('clears the token and redirects when router sign-out hangs', async () => {

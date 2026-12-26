@@ -1,4 +1,5 @@
 export const AUTO_LOGOUT_SETTING_KEY = 'autoLogoutMinutes';
+export const AUTO_LOGOUT_ACTIVITY_KEY = 'jellyfin-autoLogout-lastActivity';
 export const DEFAULT_AUTO_LOGOUT_MINUTES = 15;
 export const AUTO_LOGOUT_MINUTE_OPTIONS = [0, 5, 10, 15, 30, 60];
 
