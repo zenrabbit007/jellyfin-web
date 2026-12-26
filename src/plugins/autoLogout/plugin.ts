@@ -92,6 +92,7 @@ class AutoLogoutPlugin {
 
         if (!hasToken) {
             this.loggingOut = true;
+            this.concealAuthenticatedView();
             this.redirectToLogin();
         }
     };
@@ -253,6 +254,14 @@ class AutoLogoutPlugin {
         }
     }
 
+    private concealAuthenticatedView() {
+        // Hide immediately, synchronously, before waiting on the sign-out request
+        // or router. Otherwise a tab that becomes visible after the deadline can
+        // paint the library for a moment before the login route loads.
+        document.documentElement.style.visibility = 'hidden';
+        document.documentElement.style.backgroundColor = '#000';
+    }
+
     private redirectToLogin() {
         const loginUrl = `${window.location.pathname}${window.location.search}#/login`;
         window.location.replace(loginUrl);
@@ -264,6 +273,7 @@ class AutoLogoutPlugin {
         }
 
         this.loggingOut = true;
+        this.concealAuthenticatedView();
         console.info('[AutoLogout] Signing out after inactivity');
 
         let timer: number | undefined;

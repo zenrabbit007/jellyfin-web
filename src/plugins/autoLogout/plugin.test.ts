@@ -87,6 +87,8 @@ describe('AutoLogoutPlugin', () => {
     afterEach(() => {
         plugin?.destroy();
         plugin = undefined;
+        document.documentElement.style.visibility = '';
+        document.documentElement.style.backgroundColor = '';
         vi.useRealTimers();
     });
 
@@ -225,6 +227,7 @@ describe('AutoLogoutPlugin', () => {
         }));
 
         expect(redirectToLogin).toHaveBeenCalledTimes(1);
+        expect(document.documentElement.style.visibility).toBe('hidden');
     });
 
     it('clears the token and redirects when router sign-out hangs', async () => {
@@ -234,7 +237,10 @@ describe('AutoLogoutPlugin', () => {
         }));
         plugin = new AutoLogoutPlugin();
 
-        await vi.advanceTimersByTimeAsync(15 * 60 * 1000 + 3000);
+        await vi.advanceTimersByTimeAsync(15 * 60 * 1000);
+        expect(document.documentElement.style.visibility).toBe('hidden');
+
+        await vi.advanceTimersByTimeAsync(3000);
         await flushPromises();
 
         expect(redirectToLogin).toHaveBeenCalledTimes(1);
