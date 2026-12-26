@@ -1,4 +1,5 @@
 export interface DisplaySettingsValues {
+    autoLogoutMinutes: number;
     customCss: string;
     dashboardTheme: string;
     dateTimeLocale: string;

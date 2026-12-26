@@ -63,6 +63,7 @@
     "chromecastPlayer/plugin",
     "stillWatching/plugin",
     "syncPlay/plugin",
-    "hoverReels/plugin"
+    "hoverReels/plugin",
+    "autoLogout/plugin"
   ]
 }

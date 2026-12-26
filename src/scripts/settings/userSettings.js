@@ -1,5 +1,6 @@
 import { getDisplayPreferenceApi } from '@jellyfin/sdk/lib/utils/api/display-preference-api';
 
+import { normalizeAutoLogoutMinutes } from 'constants/autoLogout';
 import { getDisplayPreferencesQuery } from 'hooks/api/useDisplayPreferences';
 import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { StillWatchingOptions } from 'plugins/stillWatching/constants';
@@ -497,6 +498,21 @@ export class UserSettings {
     }
 
     /**
+     * Get or set the amount of inactivity in minutes before automatically signing out.
+     * Set to 0 to disable. Default 15 minutes.
+     * @param {number|string|undefined} [val] - Timeout in minutes.
+     * @return {number} Timeout in minutes.
+     */
+    autoLogoutMinutes(val) {
+        if (val !== undefined) {
+            const minutes = normalizeAutoLogoutMinutes(val);
+            return this.set('autoLogoutMinutes', minutes.toString(), false);
+        }
+
+        return normalizeAutoLogoutMinutes(this.get('autoLogoutMinutes', false));
+    }
+
+    /**
      * Get or set library page size.
      * @param {number|undefined} [val] - Library page size.
      * @return {number} Library page size.
@@ -736,6 +752,7 @@ export const screensaver = currentSettings.screensaver.bind(currentSettings);
 export const backdropScreensaverInterval = currentSettings.backdropScreensaverInterval.bind(currentSettings);
 export const slideshowInterval = currentSettings.slideshowInterval.bind(currentSettings);
 export const screensaverTime = currentSettings.screensaverTime.bind(currentSettings);
+export const autoLogoutMinutes = currentSettings.autoLogoutMinutes.bind(currentSettings);
 export const libraryPageSize = currentSettings.libraryPageSize.bind(currentSettings);
 export const maxDaysForNextUp = currentSettings.maxDaysForNextUp.bind(currentSettings);
 export const enableRewatchingInNextUp = currentSettings.enableRewatchingInNextUp.bind(currentSettings);

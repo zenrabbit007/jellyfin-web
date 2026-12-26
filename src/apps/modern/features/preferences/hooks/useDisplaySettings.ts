@@ -82,6 +82,7 @@ async function loadDisplaySettings({
     await settings.setUserInfo(user.Id, user.ServerId!);
 
     const displaySettings = {
+        autoLogoutMinutes: settings.autoLogoutMinutes(),
         customCss: settings.customCss() || '',
         dashboardTheme: settings.dashboardTheme() || defaultTheme?.id || FALLBACK_THEME_ID,
         dateTimeLocale: settings.dateTimeLocale() || 'auto',
@@ -130,6 +131,7 @@ async function saveDisplaySettings({
     if (appHost.supports(AppFeature.DisplayLanguage)) {
         userSettings.language(normalizeValue(newDisplaySettings.language));
     }
+    userSettings.autoLogoutMinutes(newDisplaySettings.autoLogoutMinutes);
     userSettings.customCss(normalizeValue(newDisplaySettings.customCss));
     userSettings.dashboardTheme(newDisplaySettings.dashboardTheme);
     userSettings.dateTimeLocale(normalizeValue(newDisplaySettings.dateTimeLocale));
