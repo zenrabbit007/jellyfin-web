@@ -1503,6 +1503,32 @@ export default function (view) {
         }
     }
 
+    function getTrickplayFrame(trickplayInfo, positionMs) {
+        const timestamps = trickplayInfo.KeyframeTimestampsMs;
+        if (Array.isArray(timestamps) && timestamps.length) {
+            let low = 0;
+            let high = timestamps.length - 1;
+            while (low < high) {
+                const mid = Math.floor((low + high) / 2);
+                if (timestamps[mid] < positionMs) {
+                    low = mid + 1;
+                } else {
+                    high = mid;
+                }
+            }
+
+            let index = low;
+            if (index > 0 && Math.abs(timestamps[index - 1] - positionMs) <= Math.abs(timestamps[index] - positionMs)) {
+                index -= 1;
+            }
+
+            return { index, timeMs: timestamps[index] };
+        }
+
+        const index = Math.floor(positionMs / trickplayInfo.Interval);
+        return { index, timeMs: index * trickplayInfo.Interval };
+    }
+
     function updateTrickplayBubbleHtml(apiClient, trickplayInfo, item, mediaSourceId, bubble, positionTicks) {
         let doFullUpdate = false;
         let chapterThumbContainer = bubble.querySelector('.chapterThumbContainer');
@@ -1551,9 +1577,12 @@ export default function (view) {
             chapter = currentChapter;
         }
 
-        // Update trickplay values
+        // Update trickplay values. With keyframe-only trickplay the server
+        // supplies the real source timestamp of each thumbnail, so pick the
+        // frame the player will also snap to on release.
         const currentTimeMs = positionTicks / 10_000;
-        const currentTile = Math.floor(currentTimeMs / trickplayInfo.Interval);
+        const frame = getTrickplayFrame(trickplayInfo, currentTimeMs);
+        const currentTile = frame.index;
 
         const tileSize = trickplayInfo.TileWidth * trickplayInfo.TileHeight;
         const tileOffset = currentTile % tileSize;
@@ -1575,7 +1604,7 @@ export default function (view) {
         chapterThumb.style.backgroundPositionX = offsetX + 'px';
         chapterThumb.style.backgroundPositionY = offsetY + 'px';
 
-        chapterThumbText.textContent = datetime.getDisplayRunningTime(positionTicks);
+        chapterThumbText.textContent = datetime.getDisplayRunningTime(Math.round(frame.timeMs * 10_000));
         chapterThumbName.textContent = chapter?.Name || '';
 
         // Set bubble innerHTML if container isn't part of DOM
@@ -1932,13 +1961,19 @@ export default function (view) {
         const player = currentPlayer;
 
         if (player) {
-            const newPercent = parseFloat(this.value);
+            let newPercent = parseFloat(this.value);
 
             if (enableProgressByTimeOfDay) {
                 let seekAirTimeTicks = newPercent / 100 * (programEndDateMs - programStartDateMs) * 1e4;
                 seekAirTimeTicks += 1e4 * programStartDateMs;
                 seekAirTimeTicks -= playbackStartTimeTicks;
                 playbackManager.seek(seekAirTimeTicks, player);
+            } else if (trickplayResolution?.KeyframeTimestampsMs?.length && currentRuntimeTicks > 0) {
+                const durationMs = currentRuntimeTicks / 10_000;
+                const frame = getTrickplayFrame(trickplayResolution, durationMs * newPercent / 100);
+                newPercent = frame.timeMs * 100 / durationMs;
+                this.value = newPercent;
+                playbackManager.seek(Math.round(frame.timeMs * 10_000), player);
             } else {
                 playbackManager.seekPercent(newPercent, player);
             }
